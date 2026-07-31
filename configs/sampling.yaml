@@ -1,0 +1,14 @@
+# Phase 0 decision 4.3: analysis population cap.
+#
+# Naive nearest-neighbour matching is O(n_treated * n_control) in the control
+# pool. The RetailRocket log has ~1.37M never-add-to-cart users, so an uncapped
+# control pool is not tractable and buys no statistical power.
+
+max_users: 50000        # hard cap on the analysis population
+seed: 20260731          # fixed seed for every sampling operation, non-negotiable
+fallback_max_users: 20000   # drop to this if Phase 4 matching is still slow
+
+# Sample AFTER eligibility filtering (full pre/post window), never before --
+# sampling first would silently shrink the treated arm.
+# Record the realised sampling fraction in results/ and state it in LIMITATIONS.md.
+stratify_by_treatment: true   # keep the treated arm intact; sample the control pool

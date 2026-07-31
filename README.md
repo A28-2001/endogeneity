@@ -1,0 +1,288 @@
+# Endogeneity
+
+**How much of a product metric survives when you correct for who selected into it.**
+
+Product teams routinely conclude that a feature causes retention because users of
+that feature retain better. But nobody was assigned to the feature. Users chose
+it, and the users who choose are already the more engaged ones. The headline
+number therefore mixes real causal effect with pure selection.
+
+> **Primary question.** Under what conditions do observational causal methods
+> recover a known true effect, and how large is the gap between the naive
+> correlational estimate and the corrected estimate?
+
+---
+
+## Status
+
+| Phase | State |
+|---|---|
+| **Phase 0 — setup and viability** | **Complete.** Verdict below. |
+| Phase 1 onward | Not started. Blocked pending a dataset decision. |
+
+**Phase 0 verdict on the primary candidate dataset (RetailRocket): FAIL.**
+Two of five thresholds fail, and a structural problem found during inspection is
+more disqualifying than either. Details in [Phase 0 viability](#phase-0-viability-check)
+below. Full numbers in `results/phase0_viability*.json`.
+
+---
+
+## The four Phase 0 decisions
+
+### 1. Polars → dbt handoff: **Parquet on disk**
+
+Polars writes sessionized/intermediate tables to `data/intermediate/*.parquet`.
+dbt sources read them through DuckDB's `read_parquet()`.
+
+*Why.* Clean separation with no in-memory coupling between the two layers, and
+every intermediate is inspectable on disk when a number looks wrong. The
+alternative — registering Polars DataFrames straight into a DuckDB connection —
+is faster but couples the layers and makes debugging materially harder. Given
+that covariate leakage (§8.1, §Phase 1) is the highest-consequence silent bug in
+this project, being able to open any intermediate and check it is worth more than
+the speed. **This project does not mix the two approaches.**
+
+### 2. DuckDB concurrency under Dagster: **tag-based limit of 1 on writers**
+
+Configured now, in `dagster_defs/concurrency.py`, not deferred to Phase 6.
+
+DuckDB takes an exclusive lock on the database file, so two parallel
+DuckDB-writing assets will fail the run. Assets that write DuckDB carry the
+`endogeneity/duckdb_writer` tag, and the executor caps tagged ops at one in
+flight:
+
+```python
+ENDOGENEITY_EXECUTOR = multiprocess_executor.configured({
+    "max_concurrent": 4,
+    "tag_concurrency_limits": [
+        {"key": "endogeneity/duckdb_writer", "value": "true", "limit": 1},
+    ],
+})
+```
+
+*Why this over a single-threaded executor.* Serialising the whole job would also
+serialise the simulation, which is embarrassingly parallel across replicates and
+is the most compute-heavy part of the study (500 replicates × 6 conditions). The
+tag limit serialises only what actually contends for the lock.
+
+### 3. Causal library: **causalml** (not DoWhy)
+
+Both were installed and run against a known planted effect before choosing
+(bake-off in the scratch environment; DoWhy 0.14 and causalml both recovered a
+planted effect of 2.0 — DoWhy 2.19, causalml 1.85).
+
+**The decision came down to one thing: DoWhy's PSM estimator cannot express the
+pre-registered primary specification.** The spec (§6) fixes the primary estimator
+as *1:1 nearest neighbour, with replacement, caliper 0.2 SD of the logit of the
+propensity score*, and the sensitivity grid varies caliper {0.1, 0.2, 0.5},
+ratio {1:1, 1:3}, and with/without replacement.
+
+| Knob the spec requires | causalml `NearestNeighborMatch` | DoWhy `PropensityScoreMatchingEstimator` |
+|---|---|---|
+| caliper | `caliper=` | not exposed |
+| matching ratio | `ratio=` | not exposed |
+| with/without replacement | `replace=` | not exposed |
+| SMD balance table | `create_table_one()` | not provided |
+
+DoWhy's exposed constructor arguments are about significance testing and the
+propensity model; caliper, ratio, and replacement are simply not parameters. The
+entire sensitivity grid — a headline deliverable — would have to be hand-rolled
+against DoWhy anyway.
+
+causalml's caliper is implemented as `caliper × std(score_col)`, so passing
+`logit(ps)` as the score column expresses "0.2 standard deviations of the logit
+of the propensity score" natively, exactly as pre-registered.
+
+*What is given up.* DoWhy's refutation suite and its causal-graph identification
+API are genuinely nicer, and its placebo refuter worked well in the bake-off. But
+§8.7's placebo test is a specific, different thing — re-running the primary
+specification on a fake pre-adoption index date — which is hand-written against
+the real data either way. Identification assumptions are documented in
+`PREREGISTRATION.md` rather than encoded in a graph object.
+
+Verified working: matching on `logit(ps)` with `caliper=0.2, replace=True,
+ratio=1` recovered a planted effect of 2.0 as 2.18, with post-match standardised
+mean differences of 0.005 and −0.029 (target: < 0.1).
+
+### 4. Sample cap: **50,000 users, seed 20260731**
+
+Recorded in `configs/sampling.yaml`. Nearest-neighbour matching is
+O(n_treated × n_control); the raw log has ~1.37M never-add-to-cart users, which
+is intractable and buys no statistical power. Drops to 20,000 if Phase 4 matching
+is still slow. Sampling happens **after** eligibility filtering, never before —
+sampling first would silently shrink the treated arm. The realised sampling
+fraction gets reported in limitations.
+
+---
+
+## Phase 0 viability check
+
+Dataset inspected: **RetailRocket ecommerce events**, 2,756,101 events,
+1,407,580 visitors, 2015-05-03 → 2015-09-18 (138 days).
+Script: `scripts/inspect_data.py`. Output: `results/phase0_viability.json`.
+
+Data quality was clean: zero duplicate rows, zero null keys, exactly three event
+types, `transactionid` present on all and only `transaction` rows, timestamps
+correctly Unix **milliseconds**.
+
+### Verdict against the Step 5 thresholds
+
+| Check | Measured | Pass rule | Grade |
+|---|---:|---|---|
+| Users with 3+ active days | **2.87%** | > 20% | **FAIL** |
+| Users with full 30d pre + 30d post window | 1,124,536 | > 10,000 | PASS |
+| Users who ever add to cart | **2.68%** | 10–60% | **FAIL** |
+| Control pool (never add to cart) | 1,369,858 | > 20,000 | PASS |
+| Post-index transaction rate | 27.53% | > 2% | PASS |
+
+**Overall: FAIL** (3 pass, 0 marginal, 2 fail).
+
+The two PASSes on raw counts are not as reassuring as they look — both are large
+only because the denominator includes ~1M drive-by visitors. **71.15% of visitors
+have exactly one event in the entire log.**
+
+### Two problems the thresholds do not capture
+
+**1. There is almost no pre-treatment period.** The design measures covariates
+strictly before the index date and matches on them. But the median treated user's
+first add-to-cart comes **0.00 days** after their very first recorded event, and
+77.65% of treated users add to cart within 30 minutes of their first event.
+Among treated users who clear the full-window requirement:
+
+| Pre-index history | Treated users | Share |
+|---|---:|---:|
+| ≥ 1 view | 18,795 | 85.90% |
+| ≥ 3 views | 6,004 | 27.44% |
+| ≥ 5 views | 2,957 | 13.52% |
+| ≥ 2 active days | 2,710 | 12.39% |
+| ≥ 3 active days | 738 | 3.37% |
+
+Median pre-index covariates are 1 view, 1 distinct item, 1 session, 1 active day.
+Propensity matching on covariates with essentially no variance cannot adjust for
+confounding — it would produce a clean-looking love plot that means nothing.
+
+**2. The treatment is a funnel prerequisite for the outcome, not a discretionary
+adoption.** Computed from the log:
+
+- 90.2% of users who ever transact also added to cart at some point.
+- 89.5% of purchased `(user, item)` pairs were carted first by that same user.
+
+Add-to-cart is a near-mandatory mechanical step on the path to purchase. That is
+*not* the same confounding structure as feature adoption, where the treatment is
+genuinely optional and the outcome reachable without it. Estimating "does step 2
+of the funnel cause step 3" produces a large effect that is partly definitional,
+and no amount of matching separates the definitional part from the causal part.
+This undercuts the reframe itself, not just the sample sizes.
+
+### Does restricting to engaged users rescue it?
+
+`scripts/inspect_data.py --min-active-days N` re-runs the whole check on a
+restricted population:
+
+| Population | 3+ days | Full-window users | Adopt % | Control pool | Post-idx txn | Verdict |
+|---|---:|---:|---:|---:|---:|---|
+| Full log | 2.87% | 1,124,536 | 2.68% | 1,369,858 | 27.53% | **FAIL** |
+| ≥ 2 active days | 28.15% | 123,430 | 8.50% | 131,549 | 36.27% | MARGINAL |
+| ≥ 3 active days | 100.00% | 35,492 | 13.92% | 34,833 | 39.60% | PASS |
+
+It does clear the thresholds — but **the restriction is not legitimate as
+written.** Filtering on *total* active days conditions on a post-treatment
+variable: adding to cart causes further activity, so selecting on activity is
+collider stratification and induces exactly the kind of bias this study exists to
+measure. The defensible version restricts on *pre-index* activity only, which
+leaves **2,710 treated users** with ≥2 pre-index active days. That is a workable
+number, but it does not touch problem 2 above.
+
+---
+
+## The reframe, stated plainly
+
+RetailRocket contains no product feature. Had the study proceeded on it, the
+question would have been reframed as:
+
+> Does a user's first add-to-cart cause increased subsequent purchasing, or do
+> users who were already going to purchase simply add to cart first?
+
+| Concept | RetailRocket implementation |
+|---|---|
+| Treatment | First `addtocart` event |
+| Index date | Timestamp of that first `addtocart` |
+| Control index date | Derived from the matched treated unit's relative timing |
+| Outcome | Transactions in the 30 days after the index date |
+| Covariates | View count, distinct items, session count, days active, mean session length — all strictly pre-index |
+
+This is **not** a feature adoption study and would not have been described as
+one. Phase 0 found that even this honest reframe does not hold up, for the reason
+in problem 2 above.
+
+---
+
+## Stack
+
+Python 3.11.7, all dependencies pinned in `requirements.txt` (138 packages,
+`pip check` clean).
+
+| Layer | Tool | Version |
+|---|---|---|
+| Engine | DuckDB | 1.5.5 |
+| Event transformation | Polars | 1.43.1 |
+| Modeling | dbt-core / dbt-duckdb | 1.11.12 / 1.10.1 |
+| Orchestration | Dagster / dagster-dbt | 1.13.16 / 0.29.16 |
+| Statistics | statsmodels / scipy / numpy | 0.14.6 / 1.17.1 / 2.4.6 |
+| Causal | causalml | 0.15.3 |
+| Propensity model | scikit-learn | 1.9.0 |
+
+**No LLM calls anywhere in this project. Zero API cost.**
+
+### Two dependency conflicts, and how they were resolved
+
+Both are worth recording because a naive `pip install` of the listed stack
+produces a broken environment that still imports.
+
+1. **dagster silently downgraded to 1.3.2.** `dagster-dbt` requires
+   `dbt-core<1.12`. Installing latest `dbt-core` (1.12.0) made pip backtrack
+   `dagster-dbt` to 0.19.2, which pins `dagster==1.3.2` (2023). That version
+   crashes on import against pendulum 3.x — `dagster --version` failed with
+   `AttributeError: Pendulum`. Resolved as the spec prescribes: pin `dbt-core`
+   first (`>=1.11,<1.12`), then let `dagster-dbt` select its matched pair
+   (0.29.16 / dagster 1.13.16).
+
+2. **causalml 0.17 vs dbt-core, via `black`.** causalml ≥0.16 declares
+   `black>=26.1.0`, which requires `pathspec>=1.1`, which violates dbt-core's
+   `pathspec<0.13`. causalml never imports `black` anywhere in its source, so the
+   dependency is spurious — but it still breaks resolution. Pinned
+   `causalml==0.15.3`, the most recent release with no `black` dependency;
+   verified it works against numpy 2.4.6 and scikit-learn 1.9.0, and that
+   `NearestNeighborMatch` and `create_table_one` behave as required.
+
+---
+
+## Data
+
+`events.csv` is **never committed** (see `.gitignore`). Fetch it with:
+
+```bash
+python scripts/download_data.py
+```
+
+Source: [Retailrocket recommender system dataset](https://www.kaggle.com/datasets/retailrocket/ecommerce-dataset),
+published by Retail Rocket, licensed **CC BY-NC-SA 4.0** (non-commercial,
+attribution, share-alike). This study is non-commercial research. Because Kaggle
+requires an account, the script defaults to a public Hugging Face mirror carrying
+the identical file set, and verifies the download against the published row count
+(2,756,101) and a pinned SHA-256 so a tampered or truncated mirror fails loudly.
+`--source kaggle` uses Kaggle directly if credentials are configured.
+
+---
+
+## Reproducing Phase 0
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python scripts/download_data.py
+python scripts/inspect_data.py
+python scripts/inspect_data.py --min-active-days 3   # restricted-population sensitivity
+```
+
+Runtime: the inspection is ~30 seconds on the full 2.76M-event log.
