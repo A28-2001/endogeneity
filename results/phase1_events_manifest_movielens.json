@@ -1,0 +1,43 @@
+{
+  "generated_at": "2026-07-31T22:56:00.108204+00:00",
+  "dataset": "movielens-32m",
+  "gap_minutes": 30,
+  "source_events": 32000204,
+  "users": 200948,
+  "sessions": 2316417,
+  "elapsed_seconds": 32.8,
+  "invariants": {
+    "no events lost": true,
+    "session_idx >= 1": true,
+    "no null session_idx": true,
+    "no null day_idx": true,
+    "user count preserved": true,
+    "session rows == sum of per-user sessions": true,
+    "event count reconciles": true,
+    "no negative session spans": true,
+    "session_idx contiguous per user": true,
+    "no intra-session gap exceeds threshold": true
+  },
+  "outputs": {
+    "events_sessionized.parquet": {
+      "rows": 32000204,
+      "columns": 7,
+      "size_mb": 145.16
+    },
+    "sessions.parquet": {
+      "rows": 2316417,
+      "columns": 7,
+      "size_mb": 29.49
+    },
+    "user_timeline.parquet": {
+      "rows": 200948,
+      "columns": 10,
+      "size_mb": 5.17
+    },
+    "movies.parquet": {
+      "rows": 87585,
+      "columns": 2,
+      "size_mb": 0.36
+    }
+  }
+}

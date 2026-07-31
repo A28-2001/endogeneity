@@ -114,13 +114,7 @@ def movielens_genre_table(root: Path | None = None) -> pl.DataFrame:
     return per_genre
 
 
-def load_movielens(genre: str, root: Path | None = None) -> tuple[pl.DataFrame, dict]:
-    """MovieLens ratings log. Treatment = first rating of a movie in `genre`.
-
-    Every rating is a covariate event (pre-index engagement) and an outcome event
-    (post-index return activity). Ratings of movies tagged with `genre` are
-    additionally treatment events.
-    """
+def _read_movielens_raw(root: Path | None = None) -> tuple[pl.DataFrame, pl.DataFrame]:
     root = root or (RAW_DIR / "ml-32m")
     ratings_path, movies_path = root / "ratings.csv", root / "movies.csv"
     for p in (ratings_path, movies_path):
@@ -128,7 +122,6 @@ def load_movielens(genre: str, root: Path | None = None) -> tuple[pl.DataFrame, 
             raise SystemExit(
                 f"{p} not found. Run: python scripts/download_data.py --dataset movielens"
             )
-
     ratings = pl.read_csv(
         ratings_path,
         schema_overrides={"userId": pl.Int64, "movieId": pl.Int64,
@@ -136,44 +129,44 @@ def load_movielens(genre: str, root: Path | None = None) -> tuple[pl.DataFrame, 
     )
     movies = pl.read_csv(movies_path,
                          schema_overrides={"movieId": pl.Int64, "genres": pl.Utf8})
+    return ratings, movies
 
-    known = set()
-    for g in movies["genres"].str.split("|").explode().unique().drop_nulls().to_list():
-        known.add(g)
-    if genre not in known:
-        raise SystemExit(
-            f"genre {genre!r} not found. Available:\n  " + "\n  ".join(sorted(known))
-        )
 
-    in_genre = movies.select(
-        "movieId",
-        pl.col("genres").str.split("|").list.contains(genre).alias("is_treatment"),
+def load_movielens_movies(root: Path | None = None) -> pl.DataFrame:
+    """movieId -> genre list. Genre-agnostic lookup, joined downstream."""
+    _, movies = _read_movielens_raw(root)
+    return movies.select(
+        pl.col("movieId").alias("item_id"),
+        pl.col("genres").str.split("|").alias("genres"),
     )
 
+
+def load_movielens_events(root: Path | None = None) -> tuple[pl.DataFrame, dict]:
+    """MovieLens ratings as canonical events, with NO treatment definition baked in.
+
+    The treatment flag depends on the genre choice, which is a pre-registration
+    decision. Keeping it out of this layer means changing genre later re-runs a
+    small join instead of sessionizing 32M rows again.
+    """
+    ratings, movies = _read_movielens_raw(root)
     quality = {
-        "duplicate_rows": ratings.height - ratings.unique(subset=["userId", "movieId"]).height,
+        "duplicate_user_movie_pairs":
+            ratings.height - ratings.unique(subset=["userId", "movieId"]).height,
         "movies_total": movies.height,
-        "movies_in_genre": int(in_genre["is_treatment"].sum()),
         "ratings_without_movie_row": ratings.join(
-            movies.select("movieId"), on="movieId", how="anti"
-        ).height,
+            movies.select("movieId"), on="movieId", how="anti").height,
         "rating_value_range": [float(ratings["rating"].min()), float(ratings["rating"].max())],
     }
-
-    canon = ratings.join(in_genre, on="movieId", how="left").select(
+    canon = ratings.select(
         pl.col("userId").alias("user_id"),
         # MovieLens timestamps are Unix SECONDS -> convert to milliseconds.
         (pl.col("timestamp") * MS_PER_SEC).alias("timestamp"),
         pl.col("movieId").alias("item_id"),
-        pl.lit(True).alias("is_covariate"),      # every rating is engagement
-        pl.col("is_treatment").fill_null(False),
-        pl.lit(True).alias("is_outcome"),        # every rating is return activity
+        pl.lit(True).alias("is_covariate"),   # every rating is engagement
+        pl.lit(True).alias("is_outcome"),     # every rating is return activity
     )
-
     meta = {
-        "dataset": f"movielens-32m[{genre}]",
-        "genre": genre,
-        "treatment_label": f"first rating of a {genre} movie",
+        "dataset": "movielens-32m",
         "outcome_label": "any subsequent rating (return activity)",
         "covariate_label": "rating",
         "timestamp_unit_in_source": "seconds (converted to ms)",
@@ -181,6 +174,43 @@ def load_movielens(genre: str, root: Path | None = None) -> tuple[pl.DataFrame, 
         "license": "GroupLens / MovieLens, research use with citation",
     }
     return canon, meta
+
+
+def load_movielens(genre: str, root: Path | None = None) -> tuple[pl.DataFrame, dict]:
+    """MovieLens ratings log with treatment = first rating of a movie in `genre`."""
+    canon, meta = load_movielens_events(root)
+    movies = load_movielens_movies(root)
+
+    known = set(movies["genres"].explode().unique().drop_nulls().to_list())
+    if genre not in known:
+        raise SystemExit(
+            f"genre {genre!r} not found. Available:\n  " + "\n  ".join(sorted(known))
+        )
+
+    in_genre = movies.select(
+        "item_id", pl.col("genres").list.contains(genre).alias("is_treatment")
+    )
+    canon = canon.join(in_genre, on="item_id", how="left").with_columns(
+        pl.col("is_treatment").fill_null(False)
+    )
+
+    meta = {
+        **meta,
+        "dataset": f"movielens-32m[{genre}]",
+        "genre": genre,
+        "treatment_label": f"first rating of a {genre} movie",
+        "quality": {**meta["quality"], "movies_in_genre": int(in_genre["is_treatment"].sum())},
+    }
+    return canon, meta
+
+
+def load_events(dataset: str, root: Path | None = None) -> tuple[pl.DataFrame, dict]:
+    """Genre-agnostic canonical events for the Polars -> Parquet pipeline leg."""
+    if dataset == "movielens":
+        return load_movielens_events(root)
+    if dataset == "retailrocket":
+        return load_retailrocket(root)
+    raise SystemExit(f"unknown dataset {dataset!r}")
 
 
 LOADERS = {"retailrocket": load_retailrocket, "movielens": load_movielens}

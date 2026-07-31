@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-07-31T21:43:28.956047+00:00",
+  "generated_at": "2026-07-31T22:56:41.996043+00:00",
   "dataset": "movielens-32m[Film-Noir]",
   "treatment_label": "first rating of a Film-Noir movie",
   "outcome_label": "any subsequent rating (return activity)",
@@ -16,14 +16,14 @@
     "last_event_utc": "2023-10-13T02:29:07+00:00",
     "span_days": 10503.61,
     "treatment_flagged_events": 304710,
-    "duplicate_rows": 0,
+    "duplicate_user_movie_pairs": 0,
     "movies_total": 87585,
-    "movies_in_genre": 353,
     "ratings_without_movie_row": 0,
     "rating_value_range": [
       0.5,
       5.0
-    ]
+    ],
+    "movies_in_genre": 353
   },
   "A_repeat_usage": {
     "total_users": 200948,
