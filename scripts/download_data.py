@@ -112,13 +112,55 @@ def download_kaggle(dest: Path) -> None:
     )
 
 
+# ------------------------------------------------------------------ MovieLens
+# MovieLens 32M, GroupLens Research. Free download, no account required.
+#   https://grouplens.org/datasets/movielens/32m/
+# Usage license: research use with citation, redistribution not permitted, so
+# the extracted CSVs are gitignored like every other raw file.
+ML_URL = "https://files.grouplens.org/datasets/movielens/ml-32m.zip"
+ML_DIR = RAW_DIR / "ml-32m"
+ML_EXPECTED_RATINGS = 32_000_204
+
+
+def download_movielens(force: bool = False) -> None:
+    import urllib.request
+    import zipfile
+
+    zip_path = RAW_DIR / "ml-32m.zip"
+    if not zip_path.exists() or force:
+        print(f"  downloading {ML_URL} -> {zip_path}")
+        urllib.request.urlretrieve(ML_URL, zip_path)
+    if not ML_DIR.exists() or force:
+        print(f"  extracting -> {ML_DIR}")
+        with zipfile.ZipFile(zip_path) as zf:
+            zf.extractall(RAW_DIR)
+
+    ratings = ML_DIR / "ratings.csv"
+    with ratings.open() as fh:
+        fh.readline()
+        n = sum(1 for _ in fh)
+    if n != ML_EXPECTED_RATINGS:
+        raise SystemExit(
+            f"ratings.csv has {n:,} rows, expected {ML_EXPECTED_RATINGS:,}"
+        )
+    print(f"  verified: {n:,} ratings")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--source", choices=("hf", "kaggle"), default="hf")
+    ap.add_argument("--dataset", choices=("retailrocket", "movielens"),
+                    default="retailrocket")
+    ap.add_argument("--source", choices=("hf", "kaggle"), default="hf",
+                    help="retailrocket only")
     ap.add_argument("--force", action="store_true", help="re-download even if present")
     args = ap.parse_args()
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
+
+    if args.dataset == "movielens":
+        download_movielens(force=args.force)
+        print("OK")
+        return 0
 
     if EVENTS_CSV.exists() and not args.force:
         print(f"events.csv already present at {EVENTS_CSV}")

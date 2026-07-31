@@ -1,0 +1,231 @@
+{
+  "generated_at": "2026-07-31T21:45:45.980181+00:00",
+  "dataset": "movielens-32m[Documentary]",
+  "treatment_label": "first rating of a Documentary movie",
+  "outcome_label": "any subsequent rating (return activity)",
+  "license": "GroupLens / MovieLens, research use with citation",
+  "params": {
+    "pre_days": 30,
+    "post_days": 30,
+    "session_gap_minutes": 30,
+    "min_active_days": 0
+  },
+  "quality": {
+    "total_events": 32000204,
+    "first_event_utc": "1995-01-09T11:46:44+00:00",
+    "last_event_utc": "2023-10-13T02:29:07+00:00",
+    "span_days": 10503.61,
+    "treatment_flagged_events": 427353,
+    "duplicate_rows": 0,
+    "movies_total": 87585,
+    "movies_in_genre": 9363,
+    "ratings_without_movie_row": 0,
+    "rating_value_range": [
+      0.5,
+      5.0
+    ]
+  },
+  "A_repeat_usage": {
+    "total_users": 200948,
+    "total_events": 32000204,
+    "events_per_user_p25": 36.0,
+    "events_per_user_p50": 73.0,
+    "events_per_user_p75": 167.0,
+    "events_per_user_p90": 364.0,
+    "events_per_user_p99": 1290.0,
+    "users_single_event": 0,
+    "users_3plus_active_days": 59784,
+    "pct_users_3plus_active_days": 29.751
+  },
+  "B_window": {
+    "eligible_window_open_utc": "1995-02-08T11:46:44+00:00",
+    "eligible_window_close_utc": "2023-09-13T02:29:07+00:00",
+    "treated_with_full_window": 74240,
+    "control_assignable_index": 126334,
+    "users_with_full_window": 200574,
+    "index_day_of_span_quantiles": {
+      "0.05": 647.39,
+      "0.25": 2645.28,
+      "0.5": 4968.46,
+      "0.75": 7739.77,
+      "0.95": 9638.08
+    }
+  },
+  "C_treatment": {
+    "treated_users": 74356,
+    "pct_users_ever_treated": 37.0026,
+    "control_pool_size": 126592,
+    "days_first_event_to_index_quantiles": {
+      "0.25": 0.0056,
+      "0.5": 0.0165,
+      "0.75": 0.6837,
+      "0.9": 76.3017,
+      "0.99": 1576.8166
+    },
+    "treated_adopting_in_first_session": 40591,
+    "pct_treated_adopting_in_first_session": 54.5901
+  },
+  "D_outcome": {
+    "users_with_any_outcome": 200948,
+    "treated_with_post_index_outcome_anytime": 73143,
+    "treated_full_window_post_index_outcome": 72415,
+    "pct_post_index_outcome": 97.5418,
+    "control_with_any_outcome": 126592,
+    "pct_control_with_any_outcome": 100.0,
+    "post_index_outcome_count_quantiles": {
+      "0.25": 18.0,
+      "0.5": 57.0,
+      "0.75": 149.0,
+      "0.9": 320.0
+    },
+    "post_index_outcome_count_mean": 130.35,
+    "binary_retention_by_horizon": {
+      "30d": {
+        "observable": 74240,
+        "retained": 72415,
+        "pct": 97.5418
+      },
+      "90d": {
+        "observable": 73972,
+        "retained": 72461,
+        "pct": 97.9573
+      },
+      "180d": {
+        "observable": 73651,
+        "retained": 72286,
+        "pct": 98.1467
+      },
+      "365d": {
+        "observable": 72844,
+        "retained": 71572,
+        "pct": 98.2538
+      }
+    }
+  },
+  "E_covariates": {
+    "treated_full_window_evaluated": 74240,
+    "treated_with_zero_pre_index_events": 1739,
+    "pct_treated_with_zero_pre_index_events": 2.3424,
+    "covariate_summary": {
+      "pre_event_count": {
+        "median": 42.0,
+        "mean": 71.0933,
+        "p90": 169.0,
+        "pct_nonzero": 97.6576
+      },
+      "pre_distinct_items": {
+        "median": 42.0,
+        "mean": 71.0933,
+        "p90": 169.0,
+        "pct_nonzero": 97.6576
+      },
+      "pre_n_sessions": {
+        "median": 1.0,
+        "mean": 1.6193,
+        "p90": 3.0,
+        "pct_nonzero": 97.6576
+      },
+      "pre_days_active": {
+        "median": 1.0,
+        "mean": 1.3718,
+        "p90": 2.0,
+        "pct_nonzero": 97.6576
+      },
+      "pre_mean_session_min": {
+        "median": 11.0667,
+        "mean": 17.2015,
+        "p90": 40.1667,
+        "pct_nonzero": 95.0768
+      }
+    },
+    "pre_period_adequacy": {
+      "pre_event_count_ge_1": {
+        "n": 72501,
+        "pct": 97.6576
+      },
+      "pre_event_count_ge_3": {
+        "n": 70481,
+        "pct": 94.9367
+      },
+      "pre_event_count_ge_5": {
+        "n": 68358,
+        "pct": 92.077
+      },
+      "pre_event_count_ge_10": {
+        "n": 62954,
+        "pct": 84.798
+      },
+      "pre_days_active_ge_2": {
+        "n": 14296,
+        "pct": 19.2565
+      },
+      "pre_days_active_ge_3": {
+        "n": 5487,
+        "pct": 7.3909
+      },
+      "pre_n_sessions_ge_2": {
+        "n": 18560,
+        "pct": 25.0
+      },
+      "pre_periods_ge_2": {
+        "n": 8961,
+        "pct": 12.0703
+      },
+      "pre_periods_ge_4": {
+        "n": 3763,
+        "pct": 5.0687
+      },
+      "pre_periods_ge_6": {
+        "n": 2403,
+        "pct": 3.2368
+      }
+    }
+  },
+  "thresholds": {
+    "pct_users_3plus_active_days": {
+      "label": "Users with 3+ active days",
+      "pass": "> 20%",
+      "marginal": "10-20%",
+      "fail": "< 10%"
+    },
+    "users_with_full_window": {
+      "label": "Users with full pre+post history",
+      "pass": "> 10,000",
+      "marginal": "3,000-10,000",
+      "fail": "< 3,000"
+    },
+    "pct_users_ever_treated": {
+      "label": "Users who ever adopt (treatment)",
+      "pass": "10-60%",
+      "marginal": "5-10% or 60-75%",
+      "fail": "< 5% or > 75%"
+    },
+    "control_pool_size": {
+      "label": "Control pool (never adopt)",
+      "pass": "> 20,000",
+      "marginal": "5,000-20,000",
+      "fail": "< 5,000"
+    },
+    "pct_post_index_outcome": {
+      "label": "Post-index outcome rate",
+      "pass": "> 2%",
+      "marginal": "0.5-2%",
+      "fail": "< 0.5%"
+    }
+  },
+  "measured": {
+    "pct_users_3plus_active_days": 29.751,
+    "users_with_full_window": 200574,
+    "pct_users_ever_treated": 37.0026,
+    "control_pool_size": 126592,
+    "pct_post_index_outcome": 97.5418
+  },
+  "grades": {
+    "pct_users_3plus_active_days": "PASS",
+    "users_with_full_window": "PASS",
+    "pct_users_ever_treated": "PASS",
+    "control_pool_size": "PASS",
+    "pct_post_index_outcome": "PASS"
+  },
+  "verdict": "PASS"
+}

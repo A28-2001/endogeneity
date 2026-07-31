@@ -17,13 +17,17 @@ number therefore mixes real causal effect with pure selection.
 
 | Phase | State |
 |---|---|
-| **Phase 0 — setup and viability** | **Complete.** Verdict below. |
-| Phase 1 onward | Not started. Blocked pending a dataset decision. |
+| **Phase 0 — setup and viability** | **Complete.** Verdicts below. |
+| Phase 1 onward | Not started. |
 
-**Phase 0 verdict on the primary candidate dataset (RetailRocket): FAIL.**
-Two of five thresholds fail, and a structural problem found during inspection is
-more disqualifying than either. Details in [Phase 0 viability](#phase-0-viability-check)
-below. Full numbers in `results/phase0_viability*.json`.
+Two datasets were inspected with the same script and the same thresholds:
+
+| Dataset | Treatment | Verdict |
+|---|---|---|
+| RetailRocket ecommerce | first add-to-cart | **FAIL** (2 of 5 thresholds, plus two structural defects) |
+| **MovieLens 32M** | **first rating in a genre** | **PASS (5 of 5)** — selected |
+
+Full numbers in `results/phase0_viability_*.json`.
 
 ---
 
@@ -115,11 +119,11 @@ fraction gets reported in limitations.
 
 ---
 
-## Phase 0 viability check
+## RetailRocket viability check (rejected)
 
 Dataset inspected: **RetailRocket ecommerce events**, 2,756,101 events,
 1,407,580 visitors, 2015-05-03 → 2015-09-18 (138 days).
-Script: `scripts/inspect_data.py`. Output: `results/phase0_viability.json`.
+Script: `scripts/inspect_data.py`. Output: `results/phase0_viability_retailrocket.json`.
 
 Data quality was clean: zero duplicate rows, zero null keys, exactly three event
 types, `transactionid` present on all and only `transaction` rows, timestamps
@@ -195,7 +199,105 @@ number, but it does not touch problem 2 above.
 
 ---
 
-## The reframe, stated plainly
+## MovieLens 32M viability check
+
+Re-run of the identical script and thresholds against MovieLens 32M
+(32,000,204 ratings, 200,948 users, 1995-01 → 2023-10). Treatment is a user's
+**first rating of a movie in a chosen genre**; the outcome is subsequent rating
+activity. Quality clean: zero duplicate `(user, movie)` pairs, zero ratings
+without a movie row, ratings in [0.5, 5.0], timestamps correctly Unix **seconds**
+(converted to ms by the adapter).
+
+### Genre selection
+
+Selection rule, fixed before looking at results: the genre's adoption rate must
+fall in the 10–60% pass band, it must be discretionary rather than near-universal,
+and mid-band is preferred for a balanced treated/control split. All 19 genres are
+reported by `--list-genres`. Only **two** clear the band — everything else is
+≥67% because MovieLens users rate broadly:
+
+| Genre | Adopters | % of users |
+|---|---:|---:|
+| Film-Noir | 83,671 | 41.64% |
+| Documentary | 74,356 | 37.00% |
+| *(next nearest: Western)* | *134,707* | *67.04%* |
+
+Both were run. **Both pass 5 of 5**, so the verdict is not an artefact of genre choice.
+
+### Verdict (Film-Noir)
+
+| Check | Measured | Pass rule | Grade |
+|---|---:|---|---|
+| Users with 3+ active days | 29.75% | > 20% | PASS |
+| Users with full 30d pre + post window | 200,566 | > 10,000 | PASS |
+| Users who ever adopt | 41.64% | 10–60% | PASS |
+| Control pool | 117,277 | > 20,000 | PASS |
+| Post-index outcome rate | 98.42% | > 2% | PASS |
+
+**Overall: PASS (5 pass, 0 marginal, 0 fail).**
+
+It also fixes both defects that killed RetailRocket:
+
+- **Real pre-treatment covariates.** Median treated user has **35** pre-index
+  ratings (RetailRocket: 1 view); 82.29% have ≥10. There is genuine variation to
+  build a propensity model on.
+- **Treatment is discretionary, not a funnel step.** Rating a Film-Noir movie is
+  in no way required to keep rating movies, so the near-definitional
+  treatment→outcome path that disqualified add-to-cart is absent.
+
+### Three findings that change the design
+
+Passing all five thresholds did not end the inspection. Three things need
+decisions before Phase 1.
+
+**1. The binary outcome is saturated and must be replaced by a count.**
+98.42% of treated users have a rating within 30 days of index — and the rate does
+not decay with horizon (98.42% at 30d, 98.67% at 90d, 98.77% at 180d, 98.85% at
+365d). The reason is that MovieLens users rate in bursts, so the index date
+usually sits mid-session and "did they rate again" is almost always yes. A binary
+outcome at 98% has essentially no variance to explain.
+
+The **count** outcome is healthy — ratings in the 30 days after index: p25 = 24,
+median = 68, p75 = 169, p90 = 341, mean = 140.75. The spec already contemplates
+this (§7.2 names "return visit count" alongside a binary), so the primary outcome
+should be the post-index rating count, not binary retention.
+
+**2. Strong confounding, with a positivity caveat at the tails.** Adoption rises
+monotonically with total rating volume:
+
+| Activity decile | Ratings range | Adoption |
+|---|---:|---:|
+| 0 (lowest) | 20–25 | 10.5% |
+| 4 | 56–73 | 30.3% |
+| 6 | 101–138 | 51.3% |
+| 8 | 209–364 | 78.7% |
+| 9 (highest) | 365–33,332 | 93.2% |
+
+This is exactly the selection structure the study exists to measure, and it is
+strong — the naive estimate should be badly inflated. But the top decile is 93.2%
+treated and the bottom 10.5%, so comparable controls are thin at both tails.
+Deciles 2–8 (~139,000 users, adoption 16.8–78.7%) give a large well-overlapped
+middle, comfortably above the 50,000 cap. §8.2's common-support trimming is not a
+formality here; the trimmed count must be reported.
+
+**3. DiD (Phase 5) applies to a restricted subpopulation.** §8.6 requires an event
+study with ≥4 pre-treatment periods. Counting 30-day periods with activity before
+the index date, only **3.41%** of treated users (2,849) clear that bar for
+Film-Noir, and 5.07% (3,763) for Documentary. MovieLens's burst structure means
+most users simply do not have four distinct periods of prior activity. 2,849 units
+is a workable DiD sample, but it is a restricted subpopulation and must be stated
+as such. This restriction is on *pre-index* history, so unlike the RetailRocket
+activity filter it is a legitimate pre-treatment condition.
+
+**Covariate note.** For MovieLens, pre-index event count and pre-index distinct
+items are *perfectly collinear* (both median 35, mean 55.96) because a user rates
+each movie at most once. The covariate set in `configs/covariates.yaml` must drop
+one and should substitute something genuinely independent — distinct *genres*
+rated pre-index is the natural replacement.
+
+---
+
+## The RetailRocket reframe, stated plainly
 
 RetailRocket contains no product feature. Had the study proceeded on it, the
 question would have been reframed as:
@@ -282,7 +384,10 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/download_data.py
 python scripts/inspect_data.py
-python scripts/inspect_data.py --min-active-days 3   # restricted-population sensitivity
+python scripts/inspect_data.py --min-active-days 3          # restricted-population sensitivity
+python scripts/download_data.py --dataset movielens
+python scripts/inspect_data.py --dataset movielens --list-genres
+python scripts/inspect_data.py --dataset movielens --genre Film-Noir
 ```
 
 Runtime: the inspection is ~30 seconds on the full 2.76M-event log.

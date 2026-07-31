@@ -1,6 +1,9 @@
 {
-  "generated_at": "2026-07-31T21:05:53.260462+00:00",
-  "source_file": "/Users/aakashmehta/Claude/Projects/endogeneity/data/raw/events.csv",
+  "generated_at": "2026-07-31T21:46:57.690817+00:00",
+  "dataset": "retailrocket",
+  "treatment_label": "first add-to-cart",
+  "outcome_label": "transaction",
+  "license": "CC BY-NC-SA 4.0 (Retail Rocket, via Kaggle)",
   "params": {
     "pre_days": 30,
     "post_days": 30,
@@ -9,16 +12,16 @@
   },
   "quality": {
     "total_events": 2756101,
+    "first_event_utc": "2015-05-03T03:00:04.384000+00:00",
+    "last_event_utc": "2015-09-18T02:59:47.788000+00:00",
+    "span_days": 138.0,
+    "treatment_flagged_events": 69332,
     "duplicate_rows": 460,
     "event_type_counts": {
       "view": 2664312,
       "addtocart": 69332,
       "transaction": 22457
     },
-    "null_visitorid": 0,
-    "first_event_utc": "2015-05-03T03:00:04.384000+00:00",
-    "last_event_utc": "2015-09-18T02:59:47.788000+00:00",
-    "span_days": 138.0,
     "transactionid_on_non_transaction_rows": 0,
     "transactionid_missing_on_transaction_rows": 0
   },
@@ -32,25 +35,21 @@
     "total_users": 143769,
     "total_events": 924023,
     "events_per_user_p25": 2.0,
-    "events_per_user_median": 3.0,
+    "events_per_user_p50": 3.0,
     "events_per_user_p75": 5.0,
     "events_per_user_p90": 10.0,
     "events_per_user_p99": 44.0,
     "users_single_event": 0,
-    "users_2plus_active_days": 143769,
     "users_3plus_active_days": 40467,
     "pct_users_3plus_active_days": 28.1472
   },
   "B_window": {
-    "data_start_utc": "2015-05-03T03:00:04.384000+00:00",
-    "data_end_utc": "2015-09-18T02:59:47.788000+00:00",
     "eligible_window_open_utc": "2015-06-02T03:00:04.384000+00:00",
     "eligible_window_close_utc": "2015-08-19T02:59:47.788000+00:00",
-    "eligible_window_days": 78.0,
     "treated_with_full_window": 7359,
     "control_assignable_index": 116071,
     "users_with_full_window": 123430,
-    "first_addtocart_day_of_span_quantiles": {
+    "index_day_of_span_quantiles": {
       "0.05": 5.71,
       "0.25": 31.94,
       "0.5": 64.09,
@@ -60,35 +59,51 @@
   },
   "C_treatment": {
     "treated_users": 12220,
-    "pct_users_ever_addtocart": 8.4997,
+    "pct_users_ever_treated": 8.4997,
     "control_pool_size": 131549,
-    "days_first_event_to_first_atc_quantiles": {
+    "days_first_event_to_index_quantiles": {
       "0.25": 0.0017,
       "0.5": 0.0503,
       "0.75": 4.9204,
       "0.9": 29.0551,
       "0.99": 95.9444
     },
-    "treated_atc_in_first_session": 5607,
-    "pct_treated_atc_in_first_session": 45.8838
+    "treated_adopting_in_first_session": 5607,
+    "pct_treated_adopting_in_first_session": 45.8838
   },
   "D_outcome": {
-    "users_with_any_transaction": 5030,
-    "pct_users_with_any_transaction": 3.4987,
-    "treated_with_post_index_transaction": 4634,
-    "pct_treated_with_post_index_transaction": 37.9214,
-    "treated_full_window_post_index_transaction": 2669,
-    "pct_post_index_transaction": 36.2685,
-    "control_with_any_transaction": 359,
-    "pct_control_with_any_transaction": 0.2729,
-    "naive_unadjusted_gap_pct_points": 37.6485
+    "users_with_any_outcome": 5030,
+    "treated_with_post_index_outcome_anytime": 4634,
+    "treated_full_window_post_index_outcome": 2724,
+    "pct_post_index_outcome": 37.0159,
+    "control_with_any_outcome": 359,
+    "pct_control_with_any_outcome": 0.2729,
+    "post_index_outcome_count_quantiles": {
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "0.75": 1.0,
+      "0.9": 2.0
+    },
+    "post_index_outcome_count_mean": 0.97,
+    "binary_retention_by_horizon": {
+      "30d": {
+        "observable": 7359,
+        "retained": 2724,
+        "pct": 37.0159
+      },
+      "90d": {
+        "observable": 1798,
+        "retained": 673,
+        "pct": 37.4305
+      }
+    }
   },
   "E_covariates": {
     "treated_full_window_evaluated": 7359,
     "treated_with_zero_pre_index_events": 479,
     "pct_treated_with_zero_pre_index_events": 6.509,
     "covariate_summary": {
-      "pre_view_count": {
+      "pre_event_count": {
         "median": 2.0,
         "mean": 4.9664,
         "p90": 10.0,
@@ -120,19 +135,19 @@
       }
     },
     "pre_period_adequacy": {
-      "pre_view_count_ge_1": {
+      "pre_event_count_ge_1": {
         "n": 6880,
         "pct": 93.491
       },
-      "pre_view_count_ge_3": {
+      "pre_event_count_ge_3": {
         "n": 3502,
         "pct": 47.588
       },
-      "pre_view_count_ge_5": {
+      "pre_event_count_ge_5": {
         "n": 2023,
         "pct": 27.4901
       },
-      "pre_view_count_ge_10": {
+      "pre_event_count_ge_10": {
         "n": 805,
         "pct": 10.939
       },
@@ -147,6 +162,18 @@
       "pre_n_sessions_ge_2": {
         "n": 3128,
         "pct": 42.5058
+      },
+      "pre_periods_ge_2": {
+        "n": 715,
+        "pct": 9.716
+      },
+      "pre_periods_ge_4": {
+        "n": 6,
+        "pct": 0.0815
+      },
+      "pre_periods_ge_6": {
+        "n": 0,
+        "pct": 0.0
       }
     }
   },
@@ -163,20 +190,20 @@
       "marginal": "3,000-10,000",
       "fail": "< 3,000"
     },
-    "pct_users_ever_addtocart": {
-      "label": "Users who ever add to cart",
+    "pct_users_ever_treated": {
+      "label": "Users who ever adopt (treatment)",
       "pass": "10-60%",
       "marginal": "5-10% or 60-75%",
       "fail": "< 5% or > 75%"
     },
     "control_pool_size": {
-      "label": "Control pool (never add to cart)",
+      "label": "Control pool (never adopt)",
       "pass": "> 20,000",
       "marginal": "5,000-20,000",
       "fail": "< 5,000"
     },
-    "pct_post_index_transaction": {
-      "label": "Post-index transaction rate",
+    "pct_post_index_outcome": {
+      "label": "Post-index outcome rate",
       "pass": "> 2%",
       "marginal": "0.5-2%",
       "fail": "< 0.5%"
@@ -185,16 +212,16 @@
   "measured": {
     "pct_users_3plus_active_days": 28.1472,
     "users_with_full_window": 123430,
-    "pct_users_ever_addtocart": 8.4997,
+    "pct_users_ever_treated": 8.4997,
     "control_pool_size": 131549,
-    "pct_post_index_transaction": 36.2685
+    "pct_post_index_outcome": 37.0159
   },
   "grades": {
     "pct_users_3plus_active_days": "PASS",
     "users_with_full_window": "PASS",
-    "pct_users_ever_addtocart": "MARGINAL",
+    "pct_users_ever_treated": "MARGINAL",
     "control_pool_size": "PASS",
-    "pct_post_index_transaction": "PASS"
+    "pct_post_index_outcome": "PASS"
   },
   "verdict": "MARGINAL"
 }
