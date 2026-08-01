@@ -114,7 +114,7 @@ mean differences of 0.005 and −0.029 (target: < 0.1).
 
 ### 4. Sample cap: **50,000 users, seed 20260731**
 
-Recorded in `configs/sampling.yaml`. Nearest-neighbour matching is
+Recorded in `configs/study.yaml`. Nearest-neighbour matching is
 O(n_treated × n_control); the raw log has ~1.37M never-add-to-cart users, which
 is intractable and buys no statistical power. Drops to 20,000 if Phase 4 matching
 is still slow. Sampling happens **after** eligibility filtering, never before —
