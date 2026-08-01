@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-08-01T21:50:44.809804+00:00",
+  "generated_at": "2026-08-01T21:58:01.234648+00:00",
   "phase": 2,
   "description": "Naive unadjusted comparison of adopters vs non-adopters.",
   "design": {
@@ -79,6 +79,34 @@
       "excludes_null": true,
       "role": "secondary",
       "null_value": 0.0
+    },
+    {
+      "estimand": "crude_winsorized_mean_difference",
+      "treated_value": 260.64422043010745,
+      "control_value": 83.78853111844352,
+      "estimate": 176.85568931166392,
+      "ci_low": 172.95817149704163,
+      "ci_high": 180.84471371014376,
+      "n_treated": 18600,
+      "n_control": 35156,
+      "n_resamples": 1000,
+      "excludes_null": true,
+      "role": "descriptive_crude",
+      "null_value": 0.0
+    },
+    {
+      "estimand": "crude_ratio_of_means",
+      "treated_value": 279.9909677419355,
+      "control_value": 83.97553760382296,
+      "estimate": 3.3341967879130197,
+      "ci_low": 3.2580989567245338,
+      "ci_high": 3.4101267559374415,
+      "n_treated": 18600,
+      "n_control": 35156,
+      "n_resamples": 1000,
+      "excludes_null": true,
+      "role": "descriptive_crude",
+      "null_value": 1.0
     }
   ]
 }

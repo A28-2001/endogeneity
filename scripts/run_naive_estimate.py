@@ -114,7 +114,54 @@ def main() -> int:
         print("  *** WINSORIZED AND UNWINSORIZED DISAGREE -- per PREREGISTRATION section 6 "
               "this disagreement is itself the finding and belongs in the headline. ***")
 
+    # ---------------------------------------------------------------- rung 1
+    # The crude comparison a product team actually runs: "ever adopted" vs
+    # "never adopted", outcome measured from account creation rather than from
+    # adoption. Carries immortal time bias by construction (spec 8.1).
+    # Descriptive, not a pre-registered estimand -- logged in PREREG section 14.
+    con = duckdb.connect(str(DB_PATH), read_only=True)
+    crude = con.sql("""
+        select ever_treated, crude_outcome_count
+        from int_crude_immortal_time order by user_id
+    """).df()
+    con.close()
+
+    ct = crude["ever_treated"].to_numpy().astype(int)
+    cy = crude["crude_outcome_count"].to_numpy().astype(float)
+    crude_cap = winsorize_cap(cy, q=WINSOR_QUANTILE)
+    crude_est, _ = estimate("crude_winsorized_mean_difference", apply_cap(cy, crude_cap),
+                            ct, mean_difference, n_resamples=BOOTSTRAP_RESAMPLES, seed=seed)
+    crude_ratio, _ = estimate("crude_ratio_of_means", cy, ct, ratio_of_means,
+                              null_value=1.0, n_resamples=BOOTSTRAP_RESAMPLES, seed=seed)
+
+    print("\n" + "=" * 78)
+    print("THE LADDER -- how much each layer of discipline removes")
+    print("=" * 78)
+    print("  Rung 1 CRUDE: 'ever adopted' vs 'never adopted', outcome measured from")
+    print("         the user's FIRST EVENT, not from adoption. Immortal time bias")
+    print(f"         by construction. n = {len(cy):,} "
+          f"({int(ct.sum()):,} ever-treated / {int((1 - ct).sum()):,} never)")
+    print(f"         winsorized mean difference  {crude_est.estimate:>8.2f}  "
+          f"[{crude_est.ci_low:.2f}, {crude_est.ci_high:.2f}]")
+    print(f"         ratio of means              {crude_ratio.estimate:>8.2f}  "
+          f"[{crude_ratio.ci_low:.2f}, {crude_ratio.ci_high:.2f}]")
+    print("\n  Rung 2 NAIVE: same comparison, but with honest index dates and windows.")
+    print(f"         winsorized mean difference  {primary['estimate']:>8.2f}  "
+          f"[{primary['ci_low']:.2f}, {primary['ci_high']:.2f}]")
+    print(f"         ratio of means              {rows[2]['estimate']:>8.2f}  "
+          f"[{rows[2]['ci_low']:.2f}, {rows[2]['ci_high']:.2f}]")
+    print("\n  Rung 3 MATCHED: Phase 4, not yet run.")
+    ratio_shift = crude_ratio.estimate - rows[2]["estimate"]
+    print(f"\n  Index-date discipline ALONE moves the ratio from "
+          f"{crude_ratio.estimate:.2f}x to {rows[2]['estimate']:.2f}x "
+          f"({ratio_shift:+.2f}), before any matching.")
+    print("  NOTE: the two populations differ by construction -- rung 1 filters on")
+    print("  first event, rung 2 on index date. That difference IS the mistake being")
+    print("  measured, so the rungs are not a like-for-like decomposition.")
+
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    rows.append({**crude_est.as_dict(), "role": "descriptive_crude", "null_value": 0.0})
+    rows.append({**crude_ratio.as_dict(), "role": "descriptive_crude", "null_value": 1.0})
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "phase": 2,

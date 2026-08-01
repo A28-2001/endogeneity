@@ -281,4 +281,10 @@ Any departure from this document after registration is recorded here, with a
 date and a reason, and surfaced in the README. An empty section at publication
 means the registered plan was followed exactly.
 
-*(none yet)*
+**2026-08-01 — addition, not a change.** A descriptive third comparison was added
+to Phase 2 (`int_crude_immortal_time`): "ever adopted" vs "never adopted" with the
+outcome measured from account creation rather than the index date, deliberately
+reproducing immortal time bias so §8.1's magnitude can be measured rather than
+asserted. It alters no pre-registered specification, estimand, or hypothesis, and
+is reported as descriptive. Recorded here because it produces a real-data number
+that did not exist at registration.

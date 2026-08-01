@@ -448,6 +448,37 @@ it. Both arms then slow down, because the index date sits inside a burst of
 activity, but the ratio widens from 2.5× to 3.8×. Whether that widening is a real
 effect or more selection is exactly what Phase 4 has to adjudicate.
 
+### What index-date discipline alone buys you
+
+Spec §8.1 calls immortal time bias the error that "gets everything wrong if
+mishandled." Rather than assert that, the pipeline reproduces the mistake on
+purpose (`int_crude_immortal_time`) so its size can be measured: treated = *ever*
+watched a documentary, outcome measured from **account creation** rather than
+from adoption. A user who joins, rates for two years, and only then watches a
+documentary has their first 90 days credited to a treatment that had not happened.
+
+| Rung | Treated | Control | Difference | Ratio |
+|---|---:|---:|---:|---:|
+| **1. Crude** — measured from account creation | 260.6 | 83.8 | **176.86** | 3.33× |
+| **2. Naive** — measured from the index date | 154.4 | 45.1 | **109.36** | 3.81× |
+| 3. Matched | *Phase 4* | | | |
+
+**Fixing only the index date, with no matching at all, removes 38% of the
+apparent effect** (176.9 → 109.4). That is the single cheapest correction
+available, and it is available to any analyst before they touch a causal method.
+
+**The two scales disagree in direction, and that is itself the lesson.** On the
+difference scale the crude version inflates; on the ratio scale it slightly
+*deflates* (3.33× vs 3.81×). The reason is visible in the arm means: measuring
+from account creation captures everyone's onboarding burst, so *both* arms rise
+(treated 154→261, control 45→84) and the ratio compresses even as the gap widens.
+An analyst reporting only a ratio would conclude immortal time bias was harmless
+here. It is not — it is a 62% overstatement of the absolute effect.
+
+Populations differ by construction (rung 1 filters on first event, rung 2 on
+index date), so this is not a like-for-like decomposition. Descriptive, not a
+pre-registered estimand; logged in `PREREGISTRATION.md` §14.
+
 ### Coverage of the interval procedure, verified
 
 The study's central claim in Phase 3 is *about* confidence interval coverage, so
