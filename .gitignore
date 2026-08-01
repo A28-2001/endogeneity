@@ -12,3 +12,5 @@ dbt_project/dbt_packages/
 dbt_project/logs/
 logs/
 .pytest_cache/
+dbt_project/package-lock.yml
+dbt_project/.user.yml

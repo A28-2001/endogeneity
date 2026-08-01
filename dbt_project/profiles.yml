@@ -1,0 +1,10 @@
+# DuckDB is single-writer (Phase 0 decision 4.2). threads: 1 enforces that at
+# the dbt level; dagster_defs/concurrency.py enforces it at the orchestrator
+# level. Both are needed -- dbt can be run directly, outside Dagster.
+endogeneity:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "../data/endogeneity.duckdb"
+      threads: 1

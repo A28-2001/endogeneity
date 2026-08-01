@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: intermediate
+    description: >
+      Parquet written by the Polars leg (scripts/build_events.py). dbt reads
+      these files in place via DuckDB's read_parquet() -- there is no load step.
+      This is the Phase 0 decision 4.1 boundary: everything upstream is Polars,
+      everything downstream is SQL.
+    meta:
+      external_location: "{{ var('parquet_dir') }}/{name}.parquet"
+    tables:
+      - name: events_sessionized
+        description: One row per event, with session_idx and day_idx.
+      - name: sessions
+        description: One row per (user_id, session_idx).
+      - name: user_timeline
+        description: One row per user, lifetime totals. NOT covariates.
+      - name: movies
+        description: item_id -> genre list. Genre-agnostic lookup.

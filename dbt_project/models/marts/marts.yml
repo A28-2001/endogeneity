@@ -1,0 +1,50 @@
+version: 2
+
+models:
+  - name: analysis_users
+    description: >
+      The analysis table. One row per user with treatment flag, index date,
+      strictly-pre-index covariates, and post-index outcome. Everything
+      downstream reads this and only this.
+    columns:
+      - name: user_id
+        description: Unique per row. A duplicate here would double-count a unit.
+        tests: [unique, not_null]
+      - name: is_treated
+        tests:
+          - not_null
+          - accepted_values: {values: [true, false], quote: false}
+      - name: index_ts
+        tests: [not_null]
+      - name: post_outcome_count
+        description: Primary outcome. Count, not binary -- see int_post_index_outcome.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range: {min_value: 0, inclusive: true}
+      - name: pre_event_count
+        description: >
+          Must be >= min_pre_events by construction; a zero here means the
+          eligibility filter did not apply.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range: {min_value: 1, inclusive: true}
+      - name: pre_days_active
+        tests: [not_null]
+      - name: pre_n_sessions
+        tests: [not_null]
+      - name: pre_distinct_genres
+        tests: [not_null]
+
+  - name: int_analysis_candidates
+    description: Every user with eligibility flags, unfiltered, so the funnel stays queryable.
+    columns:
+      - name: user_id
+        tests: [unique, not_null]
+
+  - name: int_user_index
+    description: One index date per user, both arms.
+    columns:
+      - name: user_id
+        tests: [unique, not_null]
+      - name: index_ts
+        tests: [not_null]

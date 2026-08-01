@@ -1,0 +1,269 @@
+{
+  "generated_at": "2026-08-01T13:21:15.237322+00:00",
+  "grid": {
+    "Documentary_30d": {
+      "candidates": 200948,
+      "funnel": {
+        "has_full_pre_window": 200948,
+        "has_full_post_window": 200537,
+        "has_pre_history": 194043,
+        "eligible": 193638
+      },
+      "funnel_by_arm": [
+        {
+          "is_treated": true,
+          "n": 74356,
+          "full_pre": 74356,
+          "full_post": 74240,
+          "has_pre_history": 72615,
+          "eligible": 72501
+        },
+        {
+          "is_treated": false,
+          "n": 126592,
+          "full_pre": 126592,
+          "full_post": 126297,
+          "has_pre_history": 121428,
+          "eligible": 121137
+        }
+      ],
+      "analysis_table": {
+        "n": 50047,
+        "treated": 18790,
+        "control": 31257,
+        "adoption_pct": 37.54
+      },
+      "pre_treatment_balance": {
+        "pre_event_count": {
+          "treated_mean": 71.989,
+          "control_mean": 30.206,
+          "smd": 0.5843
+        },
+        "pre_distinct_genres": {
+          "treated_mean": 14.263,
+          "control_mean": 11.866,
+          "smd": 0.6031
+        },
+        "pre_days_active": {
+          "treated_mean": 1.411,
+          "control_mean": 1.133,
+          "smd": 0.281
+        },
+        "pre_n_sessions": {
+          "treated_mean": 1.653,
+          "control_mean": 1.215,
+          "smd": 0.2851
+        },
+        "pre_mean_session_min": {
+          "treated_mean": 17.645,
+          "control_mean": 9.015,
+          "smd": 0.5063
+        }
+      },
+      "outcome_pooled": {
+        "mean": 71.45,
+        "median": 29.0,
+        "p90": 166.0,
+        "max": 4208
+      }
+    },
+    "Documentary_90d": {
+      "candidates": 200948,
+      "funnel": {
+        "has_full_pre_window": 200948,
+        "has_full_post_window": 199629,
+        "has_pre_history": 194043,
+        "eligible": 192737
+      },
+      "funnel_by_arm": [
+        {
+          "is_treated": true,
+          "n": 74356,
+          "full_pre": 74356,
+          "full_post": 73972,
+          "has_pre_history": 72615,
+          "eligible": 72238
+        },
+        {
+          "is_treated": false,
+          "n": 126592,
+          "full_pre": 126592,
+          "full_post": 125657,
+          "has_pre_history": 121428,
+          "eligible": 120499
+        }
+      ],
+      "analysis_table": {
+        "n": 50065,
+        "treated": 18824,
+        "control": 31241,
+        "adoption_pct": 37.6
+      },
+      "pre_treatment_balance": {
+        "pre_event_count": {
+          "treated_mean": 72.019,
+          "control_mean": 30.163,
+          "smd": 0.5857
+        },
+        "pre_distinct_genres": {
+          "treated_mean": 14.263,
+          "control_mean": 11.864,
+          "smd": 0.6035
+        },
+        "pre_days_active": {
+          "treated_mean": 1.413,
+          "control_mean": 1.133,
+          "smd": 0.282
+        },
+        "pre_n_sessions": {
+          "treated_mean": 1.661,
+          "control_mean": 1.214,
+          "smd": 0.2745
+        },
+        "pre_mean_session_min": {
+          "treated_mean": 17.637,
+          "control_mean": 9.009,
+          "smd": 0.5065
+        }
+      },
+      "outcome_pooled": {
+        "mean": 75.92,
+        "median": 31.0,
+        "p90": 177.0,
+        "max": 4227
+      }
+    },
+    "Film-Noir_30d": {
+      "candidates": 200948,
+      "funnel": {
+        "has_full_pre_window": 200948,
+        "has_full_post_window": 200539,
+        "has_pre_history": 191364,
+        "eligible": 190968
+      },
+      "funnel_by_arm": [
+        {
+          "is_treated": true,
+          "n": 83671,
+          "full_pre": 83671,
+          "full_post": 83508,
+          "has_pre_history": 81050,
+          "eligible": 80895
+        },
+        {
+          "is_treated": false,
+          "n": 117277,
+          "full_pre": 117277,
+          "full_post": 117031,
+          "has_pre_history": 110314,
+          "eligible": 110073
+        }
+      ],
+      "analysis_table": {
+        "n": 50011,
+        "treated": 21091,
+        "control": 28920,
+        "adoption_pct": 42.17
+      },
+      "pre_treatment_balance": {
+        "pre_event_count": {
+          "treated_mean": 57.321,
+          "control_mean": 24.39,
+          "smd": 0.5973
+        },
+        "pre_distinct_genres": {
+          "treated_mean": 13.755,
+          "control_mean": 11.086,
+          "smd": 0.6532
+        },
+        "pre_days_active": {
+          "treated_mean": 1.31,
+          "control_mean": 1.109,
+          "smd": 0.2385
+        },
+        "pre_n_sessions": {
+          "treated_mean": 1.496,
+          "control_mean": 1.18,
+          "smd": 0.2388
+        },
+        "pre_mean_session_min": {
+          "treated_mean": 15.205,
+          "control_mean": 7.588,
+          "smd": 0.498
+        }
+      },
+      "outcome_pooled": {
+        "mean": 80.54,
+        "median": 33.0,
+        "p90": 193.0,
+        "max": 4895
+      }
+    },
+    "Film-Noir_90d": {
+      "candidates": 200948,
+      "funnel": {
+        "has_full_pre_window": 200948,
+        "has_full_post_window": 199637,
+        "has_pre_history": 191364,
+        "eligible": 190082
+      },
+      "funnel_by_arm": [
+        {
+          "is_treated": true,
+          "n": 83671,
+          "full_pre": 83671,
+          "full_post": 83148,
+          "has_pre_history": 81050,
+          "eligible": 80546
+        },
+        {
+          "is_treated": false,
+          "n": 117277,
+          "full_pre": 117277,
+          "full_post": 116489,
+          "has_pre_history": 110314,
+          "eligible": 109536
+        }
+      ],
+      "analysis_table": {
+        "n": 49997,
+        "treated": 21097,
+        "control": 28900,
+        "adoption_pct": 42.2
+      },
+      "pre_treatment_balance": {
+        "pre_event_count": {
+          "treated_mean": 57.248,
+          "control_mean": 24.379,
+          "smd": 0.5969
+        },
+        "pre_distinct_genres": {
+          "treated_mean": 13.755,
+          "control_mean": 11.087,
+          "smd": 0.6531
+        },
+        "pre_days_active": {
+          "treated_mean": 1.308,
+          "control_mean": 1.109,
+          "smd": 0.239
+        },
+        "pre_n_sessions": {
+          "treated_mean": 1.494,
+          "control_mean": 1.179,
+          "smd": 0.2396
+        },
+        "pre_mean_session_min": {
+          "treated_mean": 15.209,
+          "control_mean": 7.584,
+          "smd": 0.4984
+        }
+      },
+      "outcome_pooled": {
+        "mean": 85.23,
+        "median": 35.0,
+        "p90": 205.0,
+        "max": 4914
+      }
+    }
+  }
+}

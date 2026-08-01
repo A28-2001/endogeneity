@@ -1,0 +1,31 @@
+name: endogeneity
+version: "1.0.0"
+config-version: 2
+profile: endogeneity
+
+model-paths: ["models"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # ---- pre-registration parameters -------------------------------------
+  # These define the study design. Override on the command line to compare,
+  # e.g.  dbt run --vars '{genre: Film-Noir, post_days: 90}'
+  genre: "Documentary"        # treatment = first rating of a movie in this genre
+  pre_days: 30                # covariate window, strictly BEFORE the index date
+  post_days: 30               # outcome window, strictly AFTER the index date
+  min_pre_events: 1           # a unit needs at least this much pre-index history
+
+  # ---- sampling (configs/sampling.yaml) --------------------------------
+  max_users: 50000
+  seed: 20260731
+
+  # Where the Polars leg wrote its Parquet. Relative to the dbt project dir.
+  parquet_dir: "../data/intermediate"
+
+models:
+  endogeneity:
+    +materialized: table
+    staging:
+      +materialized: view
