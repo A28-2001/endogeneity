@@ -18,7 +18,8 @@ number therefore mixes real causal effect with pure selection.
 | Phase | State |
 |---|---|
 | **Phase 0 — setup and viability** | **Complete.** Verdicts below. |
-| Phase 1 onward | Not started. |
+| **Phase 1 — event modeling** | **Pipeline built.** raw → Polars → Parquet → dbt → analysis table. |
+| Phase 2 onward | Not started. Blocked on `PREREGISTRATION.md`. |
 
 Two datasets were inspected with the same script and the same thresholds:
 
@@ -294,6 +295,119 @@ items are *perfectly collinear* (both median 35, mean 55.96) because a user rate
 each movie at most once. The covariate set in `configs/covariates.yaml` must drop
 one and should substitute something genuinely independent — distinct *genres*
 rated pre-index is the natural replacement.
+
+---
+
+## Phase 1: the pipeline
+
+```
+  data/raw/ratings.csv          32,000,204 ratings, never edited, never committed
+         │  EXTRACT + sessionize (Polars, ~25s)
+         ▼
+  data/intermediate/*.parquet   4 files, 180 MB, byte-identical across re-runs
+         │  LOAD -- dbt reads in place via DuckDB read_parquet(), no load step
+         ▼
+  DuckDB: staging → intermediate → marts        11 models, 33 tests, ~7s
+         ▼
+  analysis_users                ~50,000 rows: treatment flag, index date,
+                                strictly-pre-index covariates, post-index outcome
+```
+
+This is **ELT with one transform before the load**. The Parquet files are the
+boundary (Phase 0 decision 4.1): everything above them is Polars, everything
+below is SQL. Sessionization happens in Polars; index dates, covariates, and the
+outcome window happen in dbt, where they are reviewable as models and testable
+as assertions rather than buried in Python.
+
+```bash
+python scripts/build_events.py --dataset movielens     # raw -> Parquet
+python scripts/run_dbt.py build                        # Parquet -> analysis table
+python scripts/report_analysis_table.py                # funnel + balance
+```
+
+### Two design decisions that were not obvious
+
+**1. Control index dates are relative, stratified by activity.**
+
+Controls never adopt, so they have no natural index date — and without one there
+is no pre-period to measure covariates in. Spec §7.2 says to derive it from the
+treated unit's *relative timing*, and here that word decides the design:
+MovieLens users are active on a median of **one day** across a 28-year span, so
+assigning a treated user's *calendar* index date would land outside a control's
+active window nearly always and discard the control pool.
+
+The draw is stratified by activity, and that correction mattered. Adoption timing
+depends strongly on how much a user rates — heavy raters hit a 353-movie genre
+early in their own history, light raters late or never
+(`corr(lifetime_n_events, index_rel_position) = −0.31`):
+
+| Activity quintile | Treated: mean relative position | Unconditional draw gave controls |
+|---|---:|---:|
+| 1 (20–68 ratings) | 0.506 | 0.370 |
+| 3 (126–215) | 0.391 | 0.373 |
+| 5 (397–33,332) | **0.185** | 0.368 |
+
+An unconditional draw looks fine in aggregate — both arms average ~0.37 — while
+indexing low-activity controls **too early** and high-activity controls **too
+late**, distorting `pre_event_count` (the primary confounder and main propensity
+model input) in *opposite directions at the two ends*. That is worse than a
+uniform bias, because it never shows up as a mean shift. Stratifying the draw by
+pooled activity decile closes the within-stratum gap to ≤0.01 everywhere, with
+zero controls needing the global fallback.
+
+**2. One source of truth for study parameters.**
+
+`configs/study.yaml` holds genre, windows, cap, and seed. `dbt_project.yml`
+deliberately defines **no defaults** for them, so a bare `dbt build` fails with
+"Required var not found" instead of silently using a stale duplicate. Everything
+goes through `scripts/run_dbt.py`, which loads the config and passes it as
+`--vars`.
+
+This replaced a real bug: the previous `configs/sampling.yaml` declared
+`stratify_by_treatment: true` while the SQL sampled both arms equally — and
+nothing read the YAML at all. Fail loud beats fail quiet.
+
+### Correctness
+
+33 tests. The ones that matter are not the not-nulls:
+
+| Test | What it catches |
+|---|---|
+| `assert_no_covariate_uses_post_index_data` | Covariate leakage (spec §8.1). The silent bug that inflates every downstream estimate while all diagnostics look healthy. |
+| `assert_no_outcome_at_or_before_index` | Immortal time bias. |
+| `assert_treated_index_is_first_genre_rating` | Join bugs that shift index dates later. |
+| `assert_control_index_draw_is_stratified` | Regression of the activity-stratification fix above. |
+| `assert_stratum_fallback_is_rare` | `n_activity_strata` too high for a rarer genre. |
+
+**Every invariant test above was verified to actually fail when its invariant is
+broken**, rather than being trusted because it was green. Changing the covariate
+window from `<` to `<=` flagged all 200,948 rows; forcing the control draw to be
+unconditional flagged 8 of 10 strata. A test that cannot fail is worse than no
+test, because it buys false confidence.
+
+Two further habits worth naming, since both paid off within a day:
+
+- **`int_analysis_candidates` keeps ineligible rows** rather than filtering them.
+  That is how differential attrition stays visible — and it is what surfaced an
+  earlier bug where the control-index clamp was dropping low-activity controls
+  (5.61% vs 1.47% of treated), shrinking the very treated-vs-control gap the
+  study exists to measure.
+- **The outcome is never reported by arm.** Spec §6 requires `PREREGISTRATION.md`
+  committed before any real-data estimate, so `report_analysis_table.py` reports
+  the outcome pooled only. The constraint is enforced in code, not memory.
+
+### Decision grid
+
+All four configurations produce a healthy table; pre-match SMD on
+`pre_event_count` is ≈0.58–0.60 in every one, so the confounding is large and
+matching has real work to do.
+
+| Config | Eligible | Analysis n | Treated | Adoption |
+|---|---:|---:|---:|---:|
+| Documentary 30d | 196,233 | 50,096 | 18,556 | 37.04% |
+| Documentary 90d | 195,345 | 50,079 | 18,567 | 37.08% |
+| Film-Noir 30d | 194,040 | 50,054 | 20,779 | 41.51% |
+| Film-Noir 90d | 193,147 | 50,054 | 20,776 | 41.51% |
 
 ---
 

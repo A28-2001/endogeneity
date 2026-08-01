@@ -15,11 +15,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 import duckdb
+
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1]))
+from endogeneity.config import dbt_vars  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DBT_DIR = REPO_ROOT / "dbt_project"
@@ -136,11 +141,16 @@ def print_summary(s: dict, header: str) -> None:
 
 
 def run_dbt(genre: str, post_days: int) -> None:
+    """Rebuild through the same config path everything else uses.
+
+    Goes via endogeneity.config rather than hand-assembling vars, so a sweep can
+    never silently run against different parameters than a normal build.
+    """
     subprocess.run(
-        ["../.venv/bin/dbt", "build",
-         "--vars", json.dumps({"genre": genre, "post_days": post_days})],
+        [str(REPO_ROOT / ".venv" / "bin" / "dbt"), "build",
+         "--vars", json.dumps(dbt_vars({"genre": genre, "post_days": post_days}))],
         cwd=DBT_DIR, check=True, capture_output=True,
-        env={**__import__("os").environ, "DBT_PROFILES_DIR": "."},
+        env={**os.environ, "DBT_PROFILES_DIR": "."},
     )
 
 

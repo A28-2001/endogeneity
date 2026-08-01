@@ -1,0 +1,46 @@
+# Single source of truth for study parameters.
+#
+# dbt does NOT define defaults for these in dbt_project.yml. That is deliberate:
+# duplicated values drift, and this project already had that bug -- the old
+# configs/sampling.yaml declared `stratify_by_treatment: true` while the SQL did
+# something else entirely, and nothing read the YAML at all. Running dbt without
+# vars now fails loudly instead of silently using a stale duplicate.
+#
+# Use the wrapper, which loads this file and passes it through:
+#     python scripts/run_dbt.py build
+#     python scripts/run_dbt.py build --genre Film-Noir --post-days 90
+
+design:
+  # Treatment = a user's first rating of a movie in this genre.
+  genre: Documentary
+
+  # Covariate window, measured strictly BEFORE the index date.
+  pre_days: 30
+
+  # Outcome window, measured strictly AFTER the index date.
+  post_days: 30
+
+  # A unit needs at least this much pre-index history to be eligible; with none
+  # there are no covariates to match on.
+  min_pre_events: 1
+
+  # Number of pooled activity strata the control index draw is stratified by.
+  # 10 gives ~20k users per stratum, enough treated in each that the global
+  # fallback is never needed for the genres under study.
+  n_activity_strata: 10
+
+sampling:
+  # Phase 0 decision 4.3. Nearest-neighbour matching is O(n_treated x n_control).
+  max_users: 50000
+  seed: 20260731
+
+  # Drop to this if Phase 4 matching is still slow.
+  fallback_max_users: 20000
+
+  # NOTE ON A REMOVED KEY. An earlier version of this file declared
+  # `stratify_by_treatment: true`, meaning "keep the treated arm intact and
+  # sample only the control pool". That is infeasible here: the eligible treated
+  # arm alone is ~81,000 users, well above max_users, so it cannot be kept
+  # intact under the cap. Both arms are sampled at the SAME rate instead, which
+  # preserves the population adoption rate the propensity model is calibrated
+  # against. The key was removed rather than left contradicting the code.
