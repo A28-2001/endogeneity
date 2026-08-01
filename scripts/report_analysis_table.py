@@ -32,7 +32,8 @@ DB_PATH = REPO_ROOT / "data" / "endogeneity.duckdb"
 RESULTS_DIR = REPO_ROOT / "results"
 
 COVARIATES = ["pre_event_count", "pre_distinct_genres", "pre_days_active",
-              "pre_n_sessions", "pre_mean_session_min"]
+              "pre_n_sessions", "pre_mean_session_min",
+              "tenure_at_index_days", "index_calendar_year"]
 
 
 def q(con, sql: str):
@@ -40,11 +41,12 @@ def q(con, sql: str):
 
 
 def summarise(con) -> dict:
-    (n_all, n_pre, n_post, n_hist, n_elig) = q(con, """
+    (n_all, n_pre, n_post, n_hist, n_period, n_elig) = q(con, """
         select count(*),
                sum(has_full_pre_window::int),
                sum(has_full_post_window::int),
                sum(has_pre_history::int),
+               sum(in_study_period::int),
                sum(is_eligible::int)
         from int_analysis_candidates
     """)[0]
@@ -54,6 +56,7 @@ def summarise(con) -> dict:
                sum(has_full_pre_window::int)  as full_pre,
                sum(has_full_post_window::int) as full_post,
                sum(has_pre_history::int)      as has_hist,
+               sum(in_study_period::int)      as in_period,
                sum(is_eligible::int)          as eligible
         from int_analysis_candidates group by 1 order by 1 desc
     """)
@@ -90,10 +93,12 @@ def summarise(con) -> dict:
     return {
         "candidates": n_all,
         "funnel": {"has_full_pre_window": n_pre, "has_full_post_window": n_post,
-                   "has_pre_history": n_hist, "eligible": n_elig},
+                   "has_pre_history": n_hist, "in_study_period": n_period,
+                   "eligible": n_elig},
         "funnel_by_arm": [
             {"is_treated": bool(r[0]), "n": r[1], "full_pre": r[2],
-             "full_post": r[3], "has_pre_history": r[4], "eligible": r[5]}
+             "full_post": r[3], "has_pre_history": r[4],
+             "in_study_period": r[5], "eligible": r[6]}
             for r in funnel_by_arm
         ],
         "analysis_table": {"n": n_final, "treated": n_t, "control": n_c,
@@ -111,15 +116,17 @@ def print_summary(s: dict, header: str) -> None:
     print(f"    with full pre-window                    {f['has_full_pre_window']:>12,}")
     print(f"    with full post-window                   {f['has_full_post_window']:>12,}")
     print(f"    with >=1 pre-index event                {f['has_pre_history']:>12,}")
+    print(f"    index date inside study period          {f['in_study_period']:>12,}")
     print(f"    ELIGIBLE (all three)                    {f['eligible']:>12,}")
     print("\n  Eligibility by arm:")
     print(f"    {'arm':<10}{'users':>12}{'full pre':>12}{'full post':>12}"
-          f"{'pre hist':>12}{'eligible':>12}{'kept %':>9}")
+          f"{'pre hist':>12}{'in period':>12}{'eligible':>12}{'kept %':>9}")
     for r in s["funnel_by_arm"]:
         arm = "treated" if r["is_treated"] else "control"
         kept = 100 * r["eligible"] / r["n"] if r["n"] else 0
         print(f"    {arm:<10}{r['n']:>12,}{r['full_pre']:>12,}{r['full_post']:>12,}"
-              f"{r['has_pre_history']:>12,}{r['eligible']:>12,}{kept:>8.1f}%")
+              f"{r['has_pre_history']:>12,}{r['in_study_period']:>12,}"
+              f"{r['eligible']:>12,}{kept:>8.1f}%")
 
     a = s["analysis_table"]
     print(f"\n  Analysis table (after 50k cap):           {a['n']:>12,}")

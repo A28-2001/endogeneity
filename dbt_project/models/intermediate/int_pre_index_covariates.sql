@@ -97,9 +97,27 @@ select
     coalesce(e.pre_days_active, 0)                as pre_days_active,
     coalesce(s.pre_n_sessions, 0)                 as pre_n_sessions,
     coalesce(s.pre_mean_session_min, 0.0)         as pre_mean_session_min,
+
+    -- Tenure at the index date: days between the user's first-ever event and
+    -- their index date. Strictly pre-index (it ENDS at the index date), so it is
+    -- a legitimate covariate, and it was badly imbalanced when omitted -- mean
+    -- 67.4 days for treated vs 22.5 for control. It also carries the signal the
+    -- fixed pre_days window discards: a user whose history predates the
+    -- covariate window looks identical on the windowed covariates to a brand new
+    -- user, and 12.4% of treated vs 4.9% of controls are in that position.
+    (i.index_ts - t.first_event_ts) / 86400000.0  as tenure_at_index_days,
+
+    -- Calendar year of the index date. Adoption varied enormously across the
+    -- full span (19.5% in 1996, 54.4% in 2005), so era predicts treatment; it
+    -- plausibly predicts the outcome too, since platform activity and catalogue
+    -- size changed. The study period restriction removes most of this, but
+    -- residual variation remains within the retained decade (31-38%).
+    extract(year from to_timestamp(i.index_ts / 1000))::int as index_calendar_year,
+
     e.pre_window_min_ts,
     e.pre_window_max_ts
 from {{ ref('int_user_index') }} i
+join {{ ref('stg_user_timeline') }} t using (user_id)
 left join event_agg   e using (user_id)
 left join session_agg s using (user_id)
 left join genre_agg   g using (user_id)

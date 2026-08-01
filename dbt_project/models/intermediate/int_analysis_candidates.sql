@@ -32,6 +32,8 @@ joined as (
         c.pre_days_active,
         c.pre_n_sessions,
         c.pre_mean_session_min,
+        c.tenure_at_index_days,
+        c.index_calendar_year,
         c.pre_window_min_ts,
         c.pre_window_max_ts,
         o.post_outcome_count,
@@ -58,9 +60,15 @@ select
     (index_ts + {{ post_ms }}) <= global_max_ts        as has_full_post_window,
     -- a unit with no pre-index history has no covariates to match on
     pre_event_count >= {{ var('min_pre_events') }}     as has_pre_history,
+    -- study period: index date must fall in the retained decade. A restriction
+    -- on the index date only -- history before it is kept in full -- so it is a
+    -- pre-treatment condition, not selection on anything post-treatment.
+    index_ts >= epoch_ms(timestamp '{{ var("index_min_date") }}')
+                                                       as in_study_period,
     (
             (index_ts - {{ pre_ms }})  >= global_min_ts
         and (index_ts + {{ post_ms }}) <= global_max_ts
         and pre_event_count >= {{ var('min_pre_events') }}
+        and index_ts >= epoch_ms(timestamp '{{ var("index_min_date") }}')
     )                                                  as is_eligible
 from joined

@@ -37,6 +37,8 @@ select
     e.pre_days_active,
     e.pre_n_sessions,
     e.pre_mean_session_min,
+    e.tenure_at_index_days,
+    e.index_calendar_year,
 
     -- outcome
     e.post_outcome_count,

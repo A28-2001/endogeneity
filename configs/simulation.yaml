@@ -1,0 +1,111 @@
+# Simulation conditions, fixed BEFORE the simulation is run (spec 5.2, 6).
+#
+# The single most important design constraint in this project: the conditions
+# must include cases the methods should FAIL on. A simulation that only contains
+# structures matching handles well proves nothing, because the data was designed
+# to be fixable by the method being tested.
+
+dgp:
+  n_users_per_replicate: 5000
+  replicates_per_condition: 500
+  base_seed: 20260731          # replicate seed = base_seed + replicate_index
+  outcome_noise_sd: 1.0
+
+# Planted effects, in standard deviations of the outcome. Scored against these.
+true_effects:
+  main: 0.30
+  small: 0.05
+  zero: 0.00
+
+conditions:
+
+  - name: observed_confounding_only
+    true_effect: main
+    hidden_confounding_strength: 0.0
+    assignment: linear
+    overlap: good
+    expectation: >
+      Baseline. Matching SHOULD recover the planted effect here. If it does not,
+      the harness is broken, not the method.
+
+  - name: hidden_confounding_moderate
+    true_effect: main
+    hidden_confounding_strength: 0.5
+    assignment: linear
+    overlap: good
+    expectation: >
+      A confounder drives both treatment and outcome but is NOT passed to the
+      matcher. Matching should retain a predictable share of the bias.
+
+  - name: hidden_confounding_strong
+    true_effect: main
+    hidden_confounding_strength: 1.0
+    assignment: linear
+    overlap: good
+    expectation: Bias should grow with confounder strength, and coverage should collapse.
+
+  - name: nonlinear_assignment
+    true_effect: main
+    hidden_confounding_strength: 0.0
+    assignment: nonlinear        # true propensity is nonlinear; model stays logistic
+    overlap: good
+    expectation: Tests propensity model misspecification.
+
+  - name: poor_overlap
+    true_effect: main
+    hidden_confounding_strength: 0.0
+    assignment: linear
+    overlap: poor                # P(treat) -> 1 for high-engagement users
+    expectation: >
+      Tests positivity. Directly relevant to the real data, where adoption runs
+      from 10.5% in the lowest activity decile to 93.2% in the highest.
+
+  - name: small_true_effect
+    true_effect: small
+    hidden_confounding_strength: 0.0
+    assignment: linear
+    overlap: good
+    expectation: Tests whether the method manufactures an effect that is barely there.
+
+  - name: zero_true_effect
+    true_effect: zero
+    hidden_confounding_strength: 0.0
+    assignment: linear
+    overlap: good
+    expectation: >
+      THE most important single condition. Any non-zero recovered estimate is
+      pure bias, with no true signal for it to hide behind.
+
+  - name: zero_effect_hidden_confounding
+    true_effect: zero
+    hidden_confounding_strength: 1.0
+    assignment: linear
+    overlap: good
+    expectation: >
+      Worst case: no true effect AND a confounder the matcher cannot see. Whatever
+      is recovered here is the false-positive the method produces in the field.
+
+  - name: index_misassignment
+    true_effect: main
+    hidden_confounding_strength: 0.0
+    assignment: linear
+    overlap: good
+    control_index_error: true
+    expectation: >
+      NOT in the original spec. Added because Phase 1 found this exact failure in
+      the real pipeline: control index dates drawn from a distribution that
+      ignores user activity, which positions low-activity controls too early and
+      high-activity controls too late. This condition prices that error in bias
+      units, so the applied half can state what the design choice was worth
+      rather than asserting it was handled.
+
+metrics:
+  - bias                # mean estimate minus true effect
+  - rmse
+  - coverage            # share of 95% CIs containing the truth; target ~0.95
+  - type_s_error_rate   # share of estimates with the wrong sign
+
+storage:
+  # Every replicate's estimate is stored, not summaries, so the results can be
+  # re-analysed without re-simulating.
+  path: results/simulation_results.parquet

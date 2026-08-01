@@ -1,0 +1,66 @@
+# Pre-treatment covariate set for the propensity model.
+#
+# Every one of these is computed STRICTLY before each user's index date, in
+# dbt_project/models/intermediate/int_pre_index_covariates.sql, and the
+# assertion that none of them touches post-index data is enforced by
+# tests/assert_no_covariate_uses_post_index_data.sql -- a test verified to
+# actually fail when the window is widened.
+#
+# Referenced by PREREGISTRATION.md. Changing this file after the pre-registration
+# commit changes the pre-registered specification and must be called out as such.
+
+propensity_covariates:
+  - name: pre_event_count
+    description: Ratings in the pre-window. The primary engagement signal.
+  - name: pre_distinct_genres
+    description: >
+      Distinct genres rated in the pre-window. Breadth of taste, which is
+      conceptually distinct from volume and plausibly drives genre exploration.
+  - name: pre_days_active
+    description: Distinct UTC days with activity in the pre-window.
+  - name: pre_n_sessions
+    description: Sessions in the pre-window (30-minute inactivity gap).
+  - name: pre_mean_session_min
+    description: Mean session length in minutes over the pre-window.
+  - name: tenure_at_index_days
+    description: >
+      Days between the user's first-ever event and their index date. Strictly
+      pre-index: the interval ENDS at the index date. Added 2026-08-01 after
+      measuring a large imbalance when it was omitted (treated mean 67.4 days vs
+      control 22.5). It also carries the signal the fixed pre_days window throws
+      away -- a user whose history predates the covariate window is
+      indistinguishable on the windowed covariates from a brand new user, and
+      12.4% of treated vs 4.9% of controls are in that position.
+  - name: index_calendar_year
+    description: >
+      Calendar year of the index date. Added 2026-08-01 after measuring that
+      adoption varied 19.5% (1996) to 54.4% (2005) across the full span, so era
+      predicts treatment and plausibly predicts the outcome via platform and
+      catalogue changes. Largely neutralised by the study-period restriction to
+      2016+ (SMD fell to 0.022), but retained because it costs nothing and the
+      restriction could later be loosened. May be entered as a categorical.
+
+# Deliberately EXCLUDED, with reasons. Recorded so the exclusions are part of the
+# pre-registered specification rather than silent choices.
+excluded:
+  - name: pre_distinct_items
+    reason: >
+      Perfectly collinear with pre_event_count on MovieLens -- a user rates each
+      movie at most once, so distinct items IS the event count. Phase 0 measured
+      both at median 35, mean 55.96. Including both would put a duplicated
+      column into the propensity model.
+  - name: lifetime_n_events
+    reason: >
+      Spans the user's whole history including everything AFTER the index date.
+      It is a diagnostic and a stratification key, never a covariate.
+  - name: activity_stratum
+    reason: >
+      Derived from lifetime_n_events, so it carries post-index information for
+      the same reason. Used only to stratify the control index draw and to check
+      balance within stratum.
+  - name: rating_value
+    reason: >
+      Not carried into the analysis table. Whether a user rates films highly is
+      plausibly post-treatment-ish for genre exploration and adds a taste
+      dimension the study does not need. Stated as a limitation rather than
+      quietly omitted.

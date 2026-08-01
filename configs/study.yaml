@@ -18,11 +18,36 @@ design:
   pre_days: 30
 
   # Outcome window, measured strictly AFTER the index date.
-  post_days: 30
+  # LOCKED 2026-08-01 at 90 days. Chosen over 30 because the outcome is a count
+  # rather than a binary, so a longer window adds variance instead of saturating
+  # (Phase 0 found the binary version pinned at 98.4% and flat across horizons),
+  # and because the Phase 5 event study needs all the room it can get.
+  post_days: 90
 
   # A unit needs at least this much pre-index history to be eligible; with none
   # there are no covariates to match on.
   min_pre_events: 1
+
+  # Study period. Only index dates on or after this count.
+  #
+  # LOCKED 2026-08-01. MovieLens 32M spans 1995-2023, and over that span the
+  # platform, its catalogue, its recommender, and its user base all changed
+  # enough that 1996 behaviour is weak evidence about behaviour now. Measured:
+  # adoption ran 19.5% in 1996, peaked at 54.4% in 2005, and settled at ~31-38%
+  # from 2016 on. Restricting to the most recent decade removes most of that
+  # era confounding and makes the applied finding relevant to a current product
+  # decision rather than an average over three decades.
+  #
+  # This is a restriction on the INDEX DATE only, not on history: a user who
+  # joined in 2009 and adopted in 2018 is included, with their full pre-index
+  # history intact. The index date is time zero, so restricting on it is a
+  # pre-treatment condition and does not induce selection bias.
+  #
+  # Costs nothing: 54,147 users remain eligible, still above max_users.
+  # NOTE: the data ENDS 2023-10-12 (ML-32M was released then), so the realised
+  # study period is 2016-01-01 to 2023-07 once the 90-day outcome window is
+  # allowed for. It is not a full decade to the present day.
+  index_min_date: "2016-01-01"
 
   # Number of pooled activity strata the control index draw is stratified by.
   # 10 gives ~20k users per stratum, enough treated in each that the global
