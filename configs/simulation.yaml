@@ -6,7 +6,17 @@
 # to be fixable by the method being tested.
 
 dgp:
-  n_users_per_replicate: 5000
+  n_users_per_replicate: 2000
+
+  # SD of noise in the two observable proxies for the confounder.
+  # CALIBRATED 2026-08-01, after registration -- see PREREGISTRATION section 14.
+  # The first value (0.5, 1.0) left the BASELINE condition with a matched bias of
+  # 0.224 against a planted 0.30-0.50, i.e. the reference condition was quietly
+  # also a measurement-error condition and could not serve as a reference.
+  # Measured sweep at 20 replicates, naive bias 1.243 throughout:
+  #   (0.5,1.0)->0.224   (0.3,0.5)->0.099   (0.2,0.3)->0.037
+  #   (0.1,0.15)->0.003  engagement itself->-0.002
+  proxy_noise: [0.2, 0.3]
   replicates_per_condition: 500
   base_seed: 20260731          # replicate seed = base_seed + replicate_index
   outcome_noise_sd: 1.0
@@ -98,6 +108,21 @@ conditions:
       high-activity controls too late. This condition prices that error in bias
       units, so the applied half can state what the design choice was worth
       rather than asserting it was handled.
+
+  - name: noisy_confounder_proxies
+    true_effect: main
+    hidden_confounding_strength: 0.0
+    assignment: linear
+    overlap: good
+    proxy_noise: [0.5, 1.0]
+    expectation: >
+      ADDED 2026-08-01 after registration, logged in PREREGISTRATION section 14.
+      Nothing is hidden here -- the matcher is given proxies for every confounder
+      -- but the proxies are noisy. Matching on a noisy measurement of a
+      confounder cannot fully remove it. Discovered accidentally: this WAS the
+      baseline's noise level, and promoting it to its own condition turns an
+      implementation defect into a measured failure mode rather than a
+      contaminant of every other condition.
 
 metrics:
   - bias                # mean estimate minus true effect

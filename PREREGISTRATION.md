@@ -288,3 +288,26 @@ reproducing immortal time bias so §8.1's magnitude can be measured rather than
 asserted. It alters no pre-registered specification, estimand, or hypothesis, and
 is reported as descriptive. Recorded here because it produces a real-data number
 that did not exist at registration.
+
+**2026-08-01 — DGP calibration and one added simulation condition.** On first run
+the `observed_confounding_only` baseline showed a matched bias of 0.224 against a
+planted effect of 0.50, so the condition spec §5.2 designates as "matching should
+recover truth here" did not recover truth, and could not serve as the reference
+point the other eight conditions are read against.
+
+Diagnosed rather than tuned: the cause is measurement error in the observable
+proxies for the confounder. Sweeping the proxy noise, with naive bias 1.243
+throughout, gave matched bias 0.224 at (0.5, 1.0), 0.099 at (0.3, 0.5), 0.037 at
+(0.2, 0.3), 0.003 at (0.1, 0.15), and −0.002 when handed the confounder itself.
+A clean monotone relationship, and a well-known result: matching on a noisy
+measurement of a confounder leaves residual confounding.
+
+Two changes follow. The DGP's default proxy noise moves to **(0.2, 0.3)**, so the
+baseline implements its own definition while the proxies stay realistically
+imperfect. And the original noise level is promoted to a **tenth condition,
+`noisy_confounder_proxies`**, so the effect is measured explicitly instead of
+silently contaminating all nine others.
+
+This changes no hypothesis, estimand, specification, or planted effect. It is
+recorded because the noise level was changed *after* seeing a simulation result,
+which is exactly the kind of step that must be visible rather than silent.
