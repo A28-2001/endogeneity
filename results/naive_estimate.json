@@ -1,0 +1,84 @@
+{
+  "generated_at": "2026-08-01T21:50:44.809804+00:00",
+  "phase": 2,
+  "description": "Naive unadjusted comparison of adopters vs non-adopters.",
+  "design": {
+    "genre": "Documentary",
+    "pre_days": 30,
+    "post_days": 90,
+    "min_pre_events": 1,
+    "index_min_date": "2016-01-01",
+    "n_activity_strata": 10
+  },
+  "n_total": 49917,
+  "n_treated": 17317,
+  "n_control": 32600,
+  "winsorization": {
+    "quantile": 0.99,
+    "cap": 917.0,
+    "units_capped": 499
+  },
+  "bootstrap": {
+    "resamples": 1000,
+    "seed": 20260731,
+    "method": "stratified by arm, percentile interval"
+  },
+  "estimates": [
+    {
+      "estimand": "winsorized_mean_difference",
+      "treated_value": 154.4426286308252,
+      "control_value": 45.08757668711657,
+      "estimate": 109.35505194370863,
+      "ci_low": 106.10324280167615,
+      "ci_high": 112.61313178439853,
+      "n_treated": 17317,
+      "n_control": 32600,
+      "n_resamples": 1000,
+      "excludes_null": true,
+      "role": "PRIMARY",
+      "null_value": 0.0
+    },
+    {
+      "estimand": "raw_mean_difference",
+      "treated_value": 172.24877288213895,
+      "control_value": 45.255398773006135,
+      "estimate": 126.99337410913282,
+      "ci_low": 122.25271865801044,
+      "ci_high": 131.61565917839874,
+      "n_treated": 17317,
+      "n_control": 32600,
+      "n_resamples": 1000,
+      "excludes_null": true,
+      "role": "secondary",
+      "null_value": 0.0
+    },
+    {
+      "estimand": "ratio_of_means",
+      "treated_value": 172.24877288213895,
+      "control_value": 45.255398773006135,
+      "estimate": 3.8061486044153834,
+      "ci_low": 3.6833418867372436,
+      "ci_high": 3.925070661271651,
+      "n_treated": 17317,
+      "n_control": 32600,
+      "n_resamples": 1000,
+      "excludes_null": true,
+      "role": "secondary",
+      "null_value": 1.0
+    },
+    {
+      "estimand": "median_difference",
+      "treated_value": 172.24877288213895,
+      "control_value": 45.255398773006135,
+      "estimate": 47.0,
+      "ci_low": 45.0,
+      "ci_high": 49.0,
+      "n_treated": 17317,
+      "n_control": 32600,
+      "n_resamples": 1000,
+      "excludes_null": true,
+      "role": "secondary",
+      "null_value": 0.0
+    }
+  ]
+}
