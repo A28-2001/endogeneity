@@ -19,7 +19,9 @@ number therefore mixes real causal effect with pure selection.
 |---|---|
 | **Phase 0 — setup and viability** | **Complete.** Verdicts below. |
 | **Phase 1 — event modeling** | **Pipeline built.** raw → Polars → Parquet → dbt → analysis table. |
-| Phase 2 onward | Not started. Blocked on `PREREGISTRATION.md`. |
+| **Pre-registration** | **Committed** (`cb281cf`) before any estimate existed. |
+| **Phase 2 — naive estimate** | **Complete.** The benchmark number, below. |
+| Phase 3 onward | Not started. |
 
 Two datasets were inspected with the same script and the same thresholds:
 
@@ -408,6 +410,61 @@ matching has real work to do.
 | Documentary 90d | 195,345 | 50,079 | 18,567 | 37.08% |
 | Film-Noir 30d | 194,040 | 50,054 | 20,779 | 41.51% |
 | Film-Noir 90d | 193,147 | 50,054 | 20,776 | 41.51% |
+
+---
+
+## Phase 2: the naive estimate
+
+**This is the benchmark, not a finding.** It is the number a product team would
+report — adopters versus non-adopters, no adjustment for the fact that nobody was
+assigned to adopt. It is knowingly confounded. Everything corrected later is
+measured against it.
+
+| Estimand | Treated | Control | Estimate | 95% CI |
+|---|---:|---:|---:|---|
+| **Winsorized mean difference** (primary) | 154.4 | 45.1 | **109.36** | [106.10, 112.61] |
+| Raw mean difference | 172.3 | 45.3 | 126.99 | [122.25, 131.62] |
+| Ratio of means | 172.3 | 45.3 | 3.81× | [3.68, 3.93] |
+| Median difference | — | — | 47.00 | [45.00, 49.00] |
+
+n = 49,917 (17,317 treated / 32,600 control). Bootstrap 1,000 resamples,
+stratified within arm, seed 20260731, percentile intervals. Reproduces exactly.
+
+Winsorizing at the pooled 99th percentile (cap 917; 499 units affected) reduces
+the difference by 13.9% but changes neither the sign nor whether the interval
+excludes zero. `PREREGISTRATION.md` §6 required that check and required a
+disagreement to be headlined; there was none.
+
+### Selection is already visible, before any method is applied
+
+| | Pre-index, per day | Post-index, per day |
+|---|---:|---:|
+| Treated | 3.15 | 1.91 |
+| Control | 1.25 | 0.50 |
+
+Treated users were rating **2.5× more than controls before they ever watched a
+documentary**. That gap cannot have been caused by the treatment — it precedes
+it. Both arms then slow down, because the index date sits inside a burst of
+activity, but the ratio widens from 2.5× to 3.8×. Whether that widening is a real
+effect or more selection is exactly what Phase 4 has to adjudicate.
+
+### Coverage of the interval procedure, verified
+
+The study's central claim in Phase 3 is *about* confidence interval coverage, so
+the bootstrap was calibrated before being trusted rather than after. Across 600
+datasets with a known difference:
+
+| Resamples | Coverage | Mean CI width | Theoretical |
+|---|---:|---:|---:|
+| 200 | 0.953 | 1.319 | 1.358 |
+| 1,000 | 0.933 | 1.351 | 1.358 |
+
+A unit test enforces this. An earlier version of that test asserted a *single*
+fixed-seed interval contains the truth, and failed — correctly: that draw landed
+2.55 standard errors from the truth, so a well-calibrated 95% interval should
+miss it. The test was measuring the luck of the seed, not the estimator, and was
+rewritten. Coverage is a property of a procedure across datasets, never of one
+interval.
 
 ---
 
