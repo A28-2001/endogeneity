@@ -1,0 +1,30 @@
+{
+  "generated_at": "2026-08-01T22:06:53.144875+00:00",
+  "n_per_replicate": 2000,
+  "replicates_per_condition": 500,
+  "base_seed": 20260731,
+  "proxy_noise": [
+    0.2,
+    0.3
+  ],
+  "true_effects": {
+    "main": 0.3,
+    "small": 0.05,
+    "zero": 0.0
+  },
+  "conditions": [
+    "observed_confounding_only",
+    "hidden_confounding_moderate",
+    "hidden_confounding_strong",
+    "nonlinear_assignment",
+    "poor_overlap",
+    "small_true_effect",
+    "zero_true_effect",
+    "zero_effect_hidden_confounding",
+    "index_misassignment",
+    "noisy_confounder_proxies"
+  ],
+  "total_estimates": 10000,
+  "matching_failures": 0,
+  "elapsed_seconds": 45.7
+}

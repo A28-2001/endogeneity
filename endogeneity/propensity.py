@@ -31,10 +31,44 @@ CALIPER_SD = 0.2
 LOGIT_CLIP = 1e-6
 
 
+def cluster_robust_se(diffs: np.ndarray, cluster_ids: np.ndarray) -> float:
+    """SE of the mean pair-difference, clustering on the matched CONTROL unit.
+
+    Matching with replacement reuses controls, so pairs sharing a control are not
+    independent observations. The naive sd(diffs)/sqrt(n) ignores that and is
+    anticonservative -- measured across the simulation conditions, the true
+    spread of estimates was 1.16x to 3.07x the reported SE, worst under poor
+    overlap where a handful of controls get reused the most.
+
+    That matters more than it might seem. Coverage is the headline metric of this
+    study, and with the naive SE a coverage failure could not be attributed: it
+    would be some unknown mix of real bias and an SE that was simply too small.
+    Clustering on the control makes coverage failures attributable to bias, which
+    is the thing being studied.
+
+    Standard CR0 estimator with a G/(G-1) small-sample correction.
+    """
+    n = diffs.size
+    if n < 2:
+        return float("nan")
+    centred = diffs - diffs.mean()
+    order = np.argsort(cluster_ids, kind="stable")
+    sorted_ids, sorted_vals = cluster_ids[order], centred[order]
+    boundaries = np.flatnonzero(np.diff(sorted_ids)) + 1
+    cluster_sums = np.add.reduceat(sorted_vals, np.concatenate(([0], boundaries)))
+    g = cluster_sums.size
+    if g < 2:
+        return float("nan")
+    var = (cluster_sums ** 2).sum() / (n ** 2)
+    return float(np.sqrt(var * g / (g - 1)))
+
+
 @dataclass
 class MatchResult:
     att: float
     se: float
+    se_naive_pair: float
+    n_control_clusters: int
     ci_low: float
     ci_high: float
     n_treated_matched: int
@@ -115,14 +149,11 @@ def match_att(
 ) -> MatchResult:
     """Estimate the ATT by propensity matching. Returns the estimate and diagnostics.
 
-    The interval is the matched-pair SE: pairs are formed, per-pair differences
-    taken, and the SE is sd(differences)/sqrt(n_pairs). With replacement this
-    IGNORES control reuse and so is anticonservative -- reused controls are not
-    independent observations. That is a known and deliberate choice: it is the
-    interval an ordinary analyst would compute, and the simulation's coverage
-    metric is precisely what reveals whether such intervals can be trusted. An
-    estimator that is roughly unbiased but covers at 60% is dangerous, and the
-    point of the study is to measure that rather than assume it away.
+    The interval uses a CLUSTER-ROBUST SE, clustering on the matched control unit,
+    because matching with replacement reuses controls and pairs sharing a control
+    are not independent. The naive matched-pair SE is reported alongside as
+    `se_naive_pair` -- it is what an ordinary analyst computes, and the gap
+    between the two is itself worth reporting.
     """
     covariate_names = covariate_names or [f"x{i + 1}" for i in range(x.shape[1])]
     n_treated_total = int((t == 1).sum())
@@ -154,6 +185,7 @@ def match_att(
 
     used_control: list[int] = []
     pair_diffs: list[float] = []
+    pair_cluster: list[int] = []      # primary matched control, for clustering
     matched_treated: list[int] = []
     available = np.ones(sorted_control.size, dtype=bool)
 
@@ -172,6 +204,7 @@ def match_att(
         picks = sorted_control[nearest]
         matched_treated.append(ti)
         used_control.extend(picks.tolist())
+        pair_cluster.append(int(picks[0]))
         pair_diffs.append(float(yk[ti] - yk[picks].mean()))
         if not replace:
             available[nearest] = False
@@ -180,8 +213,12 @@ def match_att(
         raise ValueError("no treated unit found a match inside the caliper")
 
     diffs = np.asarray(pair_diffs)
+    clusters = np.asarray(pair_cluster)
     att = float(diffs.mean())
-    se = float(diffs.std(ddof=1) / np.sqrt(diffs.size)) if diffs.size > 1 else float("nan")
+    se_naive = float(diffs.std(ddof=1) / np.sqrt(diffs.size)) if diffs.size > 1 else float("nan")
+    se = cluster_robust_se(diffs, clusters)
+    if not np.isfinite(se):
+        se = se_naive
     z = 1.959963984540054 if ci_level == 0.95 else float(
         __import__("scipy.stats", fromlist=["norm"]).norm.ppf(0.5 + ci_level / 2)
     )
@@ -200,6 +237,8 @@ def match_att(
     return MatchResult(
         att=att,
         se=se,
+        se_naive_pair=se_naive,
+        n_control_clusters=int(np.unique(clusters).size),
         ci_low=att - z * se,
         ci_high=att + z * se,
         n_treated_matched=int(mt.size),

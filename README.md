@@ -21,7 +21,8 @@ number therefore mixes real causal effect with pure selection.
 | **Phase 1 — event modeling** | **Pipeline built.** raw → Polars → Parquet → dbt → analysis table. |
 | **Pre-registration** | **Committed** (`cb281cf`) before any estimate existed. |
 | **Phase 2 — naive estimate** | **Complete.** The benchmark number, below. |
-| Phase 3 onward | Not started. |
+| **Phase 3 — simulation** | **Complete.** 10 conditions, 10,000 estimates. |
+| Phase 4 onward | Not started. |
 
 Two datasets were inspected with the same script and the same thresholds:
 
@@ -496,6 +497,78 @@ fixed-seed interval contains the truth, and failed — correctly: that draw land
 miss it. The test was measuring the luck of the seed, not the estimator, and was
 rewritten. Coverage is a property of a procedure across datasets, never of one
 interval.
+
+---
+
+## Phase 3: the simulation
+
+Causal inference has no ground truth — you never observe the counterfactual — so
+on real data a matched estimate cannot be *shown* to be right. Planting a known
+effect makes accuracy measurable rather than assumed.
+
+The design constraint that governs this phase (spec §5.2) is that the conditions
+must include cases the method should **fail** on. A simulation containing only
+structures matching handles well proves nothing, because the data was designed to
+be fixable by the method being tested. Ten conditions, 500 replicates each,
+**10,000 estimates stored individually** so results can be re-analysed without
+re-simulating. Runs in 46 seconds; zero matching failures.
+
+| Condition | Truth | Naive bias | Matched bias | Matched coverage |
+|---|---:|---:|---:|---:|
+| observed confounding only | 0.30 | 1.240 | **0.044** | **0.912** |
+| nonlinear assignment | 0.30 | 0.583 | **0.016** | **0.944** |
+| poor overlap | 0.30 | 2.157 | 0.141 | 0.798 |
+| noisy confounder proxies | 0.30 | 1.240 | 0.241 | 0.150 |
+| index misassignment | 0.30 | 1.240 | 0.215 | 0.144 |
+| hidden confounding (moderate) | 0.30 | 1.396 | 0.281 | 0.072 |
+| hidden confounding (strong) | 0.30 | 1.817 | 0.872 | 0.000 |
+| small true effect | 0.05 | 1.240 | 0.044 | 0.912 |
+| **zero true effect** | 0.00 | 1.240 | 0.044 | 0.912 |
+| **zero effect + hidden confounding** | 0.00 | 1.817 | 0.872 | 0.000 |
+
+Naive coverage is **0.000 in every single condition**, and its false-positive rate
+is **1.000** — under a true effect of exactly zero, the unadjusted comparison
+announces an effect it does not have, every single time.
+
+### Four findings
+
+**1. Matching works when its assumptions hold — and only then.** With the
+confounder observed, it removes **96.5%** of the naive bias (1.240 → 0.044) and
+covers at 0.912. That is the baseline the other conditions are read against.
+
+**2. Coverage collapses long before the point estimate looks wrong.** Under
+moderate hidden confounding the matched estimate is 0.58 against a truth of 0.30 —
+wrong, but not obviously absurd; an analyst would report it without alarm.
+Coverage there is **0.072**. Fewer than one interval in thirteen contains the
+truth, while every one of them looks perfectly respectable. This is why coverage
+is the metric that matters and the one almost nobody reports.
+
+**3. Misspecifying the propensity model barely matters; missing a confounder is
+fatal.** The nonlinear-assignment condition — where the true assignment rule is
+non-monotone and the model is logistic — gives bias 0.016 and coverage 0.944,
+essentially as good as the baseline. Hidden confounding of moderate strength gives
+bias 0.281 and coverage 0.072. **Getting the functional form wrong is survivable.
+Not observing a confounder is not.** The effort an analyst spends on fancier
+propensity models is mostly misallocated.
+
+**4. The Phase 1 bug was worth 0.215 of bias — 72% of the entire planted effect.**
+The `index_misassignment` condition reproduces the control-index error found and
+fixed during Phase 1, and prices it: coverage 0.144. Had it shipped, the real-data
+estimate would have been badly wrong in a way no balance table would have shown.
+
+### On the standard error
+
+Coverage is only interpretable if the intervals are honestly sized. The first
+implementation used the naive matched-pair SE, and the simulation exposed it: the
+true spread of estimates was **1.16× to 3.07×** the reported SE, worst under poor
+overlap where a few controls are reused heavily. Matching with replacement means
+pairs sharing a control are not independent observations.
+
+Switching to a cluster-robust SE, clustering on the matched control, brought the
+ratio to **0.78–1.29** (0.91–0.98 in most conditions; poor overlap 3.07 → 0.98).
+That matters for attribution: with the naive SE, a coverage failure was some
+unknowable mix of real bias and an SE that was simply too small. Now the coverage
+numbers above are attributable to bias, which is the thing being studied.
 
 ---
 
