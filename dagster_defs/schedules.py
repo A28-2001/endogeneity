@@ -74,6 +74,16 @@ def record_failure(run_id: str, job_name: str, message: str) -> str:
     # stopped is a silent failure, and writing to a log file has no side effect
     # worth guarding against.
     default_status=dg.DefaultSensorStatus.RUNNING,
+    # THE reason the sensor ticked every 30 seconds and never reported anything.
+    # It defaults to watching only its OWN code location, and a run launched from
+    # the CLI carries a different origin than the one `dagster dev` loads -- so
+    # every failure was correctly recorded, correctly detected as a failure, and
+    # then filtered out before the sensor function ever saw it.
+    #
+    # True is the right setting for alerting regardless of how this project
+    # launches runs: the question an on-call reader asks is "did anything fail?",
+    # never "did anything fail within this particular code location?".
+    monitor_all_code_locations=True,
 )
 def failure_alert_sensor(context: dg.RunFailureSensorContext) -> None:
     """Failure alerting. Spec Phase 6 accepts a sensor logging to file or console.

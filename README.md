@@ -892,21 +892,32 @@ surprises somebody, but **an alerting sensor that must be switched on by hand is
 not alerting** — the first time anyone notices it was off is the run they needed
 it for.
 
-**What is and is not verified here, precisely.** The alerting logic is covered by
-8 unit tests (`tests/test_failure_sensor.py`): it appends rather than
-overwrites, creates the log directory, keeps one grep-able record per line so a
-multi-line traceback cannot fracture the log into fake records, truncates, and
-survives an empty error message. The sensor is confirmed armed by default, and
-the daemon is confirmed to load and evaluate it every 30 seconds.
+**Verified end to end.** A deliberately triggered failure at 17:10:07Z produced
+an alert line at 17:10:18Z — 11 seconds later — with the correct run id, job
+name, and error:
 
-**End-to-end delivery is NOT confirmed.** Runs failed on demand and were recorded
-with `FAILURE` status in the instance, but the sensor returned an empty result on
-every tick and no alert line was written. The most likely cause is that
-CLI-triggered runs carry a different code-location origin than the one the
-daemon's sensor filters on, but that was not proven, and the alternative — that
-delivery is broken in a way that would matter in production — was not ruled out.
-The logic is right; the wiring is unconfirmed. Recording that rather than
-claiming a working alert path is the point.
+```
+2026-08-02T17:10:18Z  run_id=ebf69d73-...  job=__ASSET_JOB
+error=Execution of run for "__ASSET_JOB" failed. Steps failed: ['raw_events'].
+```
+
+Getting there took finding a genuinely silent misconfiguration. The sensor ticked
+every 30 seconds for an hour and reported nothing, while runs failed on demand and
+were correctly recorded with `FAILURE` status. The cause was
+`monitor_all_code_locations`, which **defaults to off**: the sensor watches only
+its own code location, and a run launched from the CLI carries a different origin,
+so every failure was detected and then filtered out before the sensor function
+ever ran.
+
+That is the worst shape a bug can take — nothing errors, nothing looks wrong, and
+the alerting is simply absent. It is now pinned by a test, because the symptom of
+a regression here is silence.
+
+The alerting logic itself is covered by 9 unit tests
+(`tests/test_failure_sensor.py`): it appends rather than overwrites, creates the
+log directory, keeps one grep-able record per line so a multi-line traceback
+cannot fracture the log into fake records, truncates long messages, survives an
+empty error, and is armed by default while the schedule is not.
 
 The daily schedule is registered **stopped** by default. A schedule that starts
 itself on import is a schedule that surprises somebody.

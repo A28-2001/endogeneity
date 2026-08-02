@@ -91,6 +91,25 @@ def test_sensor_is_armed_by_default():
             == dg.DefaultSensorStatus.RUNNING)
 
 
+def test_sensor_monitors_all_code_locations():
+    """The setting that made the difference between silence and an alert.
+
+    It defaults to OFF, meaning the sensor watches only its own code location.
+    A run launched from the CLI carries a different origin, so every failure was
+    correctly recorded, correctly detected as a failure, and then filtered out
+    before the sensor function ever ran -- the daemon ticked every 30 seconds and
+    reported nothing for an hour.
+
+    Pinned as a test because the symptom of a regression is SILENCE. Nothing
+    errors, nothing looks wrong, and the alerting is simply gone.
+    """
+    # Reads a private attribute: RunStatusSensorDefinition exposes no public
+    # accessor for this. A deliberate trade -- coupling to a private name is
+    # worth it to guard a setting whose failure mode is total silence, and the
+    # test breaking loudly on a Dagster upgrade is itself useful information.
+    assert schedules.failure_alert_sensor._monitor_all_code_locations is True
+
+
 def test_schedule_is_NOT_armed_by_default():
     """The complement: a schedule that starts itself on import surprises people."""
     import dagster as dg
