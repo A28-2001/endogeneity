@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-08-01T21:58:01.234648+00:00",
+  "generated_at": "2026-08-02T16:10:55.270135+00:00",
   "phase": 2,
   "description": "Naive unadjusted comparison of adopters vs non-adopters.",
   "design": {
@@ -8,7 +8,9 @@
     "post_days": 90,
     "min_pre_events": 1,
     "index_min_date": "2016-01-01",
-    "n_activity_strata": 10
+    "n_activity_strata": 10,
+    "index_shift_days": 0,
+    "control_index_stratified": true
   },
   "n_total": 49917,
   "n_treated": 17317,

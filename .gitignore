@@ -14,3 +14,6 @@ logs/
 .pytest_cache/
 dbt_project/package-lock.yml
 dbt_project/.user.yml
+.dagster_home/
+.idempotency_snapshot.json
+.tmp_dagster_home_*/

@@ -24,7 +24,8 @@ number therefore mixes real causal effect with pure selection.
 | **Phase 3 — simulation** | **Complete.** 10 conditions, 10,000 estimates. |
 | **Phase 4 — matching** | **Complete.** Estimate, balance, grid, E-values, placebo. |
 | **Phase 5 — DiD** | **Complete.** Not estimable: parallel trends violated. |
-| Phase 6 onward | Not started. |
+| **Phase 6 — orchestration** | **Complete.** Dagster graph, checks, idempotency verified. |
+| Phase 7 — reporting | Not started. |
 
 Two datasets were inspected with the same script and the same thresholds:
 
@@ -800,6 +801,94 @@ and inherits the residual confounding. DiD compares changes from a reference
 period that is itself an artefact of how the index date was defined. Reporting
 one number and quietly dropping the other would have hidden precisely the
 information a reader needs.
+
+---
+
+## Phase 6: orchestration
+
+```bash
+export DAGSTER_HOME=$PWD/.dagster_home
+dagster dev -f dagster_defs/definitions.py
+```
+
+```
+  raw_events ──► sessionized_events ──► [11 dbt models] ─┬─► naive_estimate
+   (source)          (Polars)              (DuckDB)      ├─► matched_estimate
+                                                          └─► did_results
+
+  simulation_results ──── independent, untagged, runs in parallel
+```
+
+Full graph: **RUN_SUCCESS in ~5 minutes**, every dbt test and asset check passing.
+
+**Concurrency.** The executor configured back in Phase 0 is the one used here —
+DuckDB-writing assets carry `endogeneity/duckdb_writer` and are capped at one in
+flight, while the simulation is deliberately *untagged*: it never opens the
+database, it is the heaviest asset, and serialising it alongside everything else
+would cost parallelism for nothing.
+
+**Assets shell out to the same scripts a human runs.** If the orchestrated path
+and the manual path were different code, the thing running nightly would not be
+the thing that was verified by hand.
+
+### Asset checks
+
+These are not a second copy of the dbt tests. dbt already asserts the within-SQL
+invariants and those run as part of the dbt asset. What lives in Dagster is what
+dbt *cannot* see:
+
+| Check | Catches |
+|---|---|
+| `raw_events_rowcount` | Truncated or substituted download |
+| **`parquet_is_not_stale`** | **Raw data re-downloaded, Parquet not rebuilt** |
+| `parquet_outputs_present` | A missing or empty handoff file |
+| `analysis_table_integrity` | Population collapse, null keys, covariate leaks, outcomes before index |
+| `matched_estimate_is_defensible` | Balance silently lost, trimming blowing past 15% |
+| freshness checks | Source going stale unnoticed (36-hour bound) |
+
+`parquet_is_not_stale` guards the one seam with no contract. If someone
+re-downloads the raw file and forgets to rebuild, dbt reads the **old** Parquet
+and every dbt test still passes — the tables are internally consistent, just
+built from data nobody is looking at any more. Nothing else in the pipeline can
+catch that.
+
+`matched_estimate_is_defensible` guards the *claims*, not the arithmetic. A run
+that quietly stops achieving balance has produced a number that no longer means
+what this README says it means, even though every line of code ran without error.
+It deliberately does **not** fail on the negative control: that imbalance is known,
+it is the headline finding, and a check that fails every run teaches nobody
+anything.
+
+### Idempotency — the exit criterion
+
+```
+  identical : 21      CHANGED : 0      added : 0      removed : 0
+  VERDICT: PASS -- re-running reproduces every artefact
+```
+
+`scripts/verify_idempotency.py` snapshots every artefact, and after a full re-run
+of the job all 21 match. Parquet is compared **byte-for-byte** by SHA-256; JSON
+results have `generated_at` and `elapsed_seconds` stripped first, because a
+wall-clock field is not a result. That is a weaker claim than literal byte
+identity and is stated as such: what is verified is that **every number the
+pipeline produces is unchanged**. Figures are excluded — PNG encoders embed
+non-deterministic bytes, and the numbers they plot are covered by the JSON.
+
+### Failure handling
+
+Retry policy of 2 attempts with exponential backoff on the I/O-bound assets — a
+locked DuckDB file or a half-written Parquet is worth retrying; a statistical
+result is not.
+
+The failure path was **tested, not assumed**: hiding the raw ratings file
+produced `STEP_FAILURE` → `RUN_FAILURE` with an actionable message naming the
+script that fixes it, rather than a silent pass or an opaque stack trace. A
+`run_failure_sensor` appends every failure to `logs/dagster_failures.log`,
+deliberately to a file rather than only the UI — an unattended job fails at 04:00
+and nobody is watching a dashboard at 04:00.
+
+The daily schedule is registered **stopped** by default. A schedule that starts
+itself on import is a schedule that surprises somebody.
 
 ---
 
