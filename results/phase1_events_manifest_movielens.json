@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-08-02T16:10:56.798303+00:00",
+  "generated_at": "2026-08-02T16:51:02.450904+00:00",
   "dataset": "movielens-32m",
   "gap_minutes": 30,
   "source_events": 32000204,
   "users": 200948,
   "sessions": 2316417,
-  "elapsed_seconds": 26.9,
+  "elapsed_seconds": 37.8,
   "invariants": {
     "no events lost": true,
     "session_idx >= 1": true,

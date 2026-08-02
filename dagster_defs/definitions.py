@@ -26,9 +26,11 @@ from dagster_defs.schedules import (  # noqa: E402
     daily_schedule, failure_alert_sensor, real_data_job, simulation_job,
 )
 
+# Also RUNNING: a freshness check that never evaluates cannot report staleness.
 freshness_sensor = dg.build_sensor_for_freshness_checks(
     freshness_checks=freshness_checks,
     name="freshness_check_sensor",
+    default_status=dg.DefaultSensorStatus.RUNNING,
 )
 
 defs = dg.Definitions(

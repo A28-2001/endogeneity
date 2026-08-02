@@ -39,9 +39,41 @@ daily_schedule = dg.ScheduleDefinition(
 )
 
 
+def record_failure(run_id: str, job_name: str, message: str) -> str:
+    """Append one failure record and return the line written.
+
+    Kept as a plain function so it can be tested without a Dagster context: the
+    decorated sensor below type-checks its argument, which makes the alerting
+    logic -- the part that is actually this project's responsibility -- awkward
+    to exercise directly. Framework wiring is Dagster's to get right; whether a
+    failure produces a durable, parseable record is ours.
+
+    One record per line, tab separated, first line of the error only. A
+    multi-line traceback written raw would fracture the log into fake records
+    and make it unparseable exactly when someone is trying to read it quickly.
+    """
+    ALERT_LOG.parent.mkdir(parents=True, exist_ok=True)
+    first_line = (message or "").splitlines()
+    detail = first_line[0][:400] if first_line else ""
+    line = (
+        f"{dt.datetime.now(dt.timezone.utc).isoformat()}\t"
+        f"run_id={run_id}\tjob={job_name}\terror={detail}\n"
+    )
+    with ALERT_LOG.open("a") as fh:
+        fh.write(line)
+    return line
+
+
 @dg.run_failure_sensor(
     name="failure_alert_sensor",
     description="Appends every run failure to logs/dagster_failures.log.",
+    # RUNNING, unlike the schedule. Sensors are stopped by default, and an
+    # alerting sensor that has to be switched on by hand is not alerting -- the
+    # first time anyone notices it is off is the run they needed it for. A
+    # schedule defaulting to stopped is courteous; alerting defaulting to
+    # stopped is a silent failure, and writing to a log file has no side effect
+    # worth guarding against.
+    default_status=dg.DefaultSensorStatus.RUNNING,
 )
 def failure_alert_sensor(context: dg.RunFailureSensorContext) -> None:
     """Failure alerting. Spec Phase 6 accepts a sensor logging to file or console.
@@ -50,13 +82,6 @@ def failure_alert_sensor(context: dg.RunFailureSensorContext) -> None:
     daily job fails at 04:00 and nobody is watching the UI at 04:00. A file can
     be tailed, grepped, or shipped somewhere later without changing this code.
     """
-    ALERT_LOG.parent.mkdir(parents=True, exist_ok=True)
     run = context.dagster_run
-    line = (
-        f"{dt.datetime.now(dt.timezone.utc).isoformat()}\t"
-        f"run_id={run.run_id}\tjob={run.job_name}\t"
-        f"error={(context.failure_event.message or '').splitlines()[0][:400]}\n"
-    )
-    with ALERT_LOG.open("a") as fh:
-        fh.write(line)
+    line = record_failure(run.run_id, run.job_name, context.failure_event.message or "")
     context.log.error(f"run failure recorded in {ALERT_LOG}: {line.strip()}")

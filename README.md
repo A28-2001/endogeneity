@@ -882,10 +882,31 @@ result is not.
 
 The failure path was **tested, not assumed**: hiding the raw ratings file
 produced `STEP_FAILURE` → `RUN_FAILURE` with an actionable message naming the
-script that fixes it, rather than a silent pass or an opaque stack trace. A
-`run_failure_sensor` appends every failure to `logs/dagster_failures.log`,
+script that fixes it, rather than a silent pass or an opaque stack trace.
+
+A `run_failure_sensor` appends every failure to `logs/dagster_failures.log`,
 deliberately to a file rather than only the UI — an unattended job fails at 04:00
-and nobody is watching a dashboard at 04:00.
+and nobody is watching a dashboard at 04:00. It is registered
+`default_status=RUNNING`, unlike the schedule: a schedule that starts itself
+surprises somebody, but **an alerting sensor that must be switched on by hand is
+not alerting** — the first time anyone notices it was off is the run they needed
+it for.
+
+**What is and is not verified here, precisely.** The alerting logic is covered by
+8 unit tests (`tests/test_failure_sensor.py`): it appends rather than
+overwrites, creates the log directory, keeps one grep-able record per line so a
+multi-line traceback cannot fracture the log into fake records, truncates, and
+survives an empty error message. The sensor is confirmed armed by default, and
+the daemon is confirmed to load and evaluate it every 30 seconds.
+
+**End-to-end delivery is NOT confirmed.** Runs failed on demand and were recorded
+with `FAILURE` status in the instance, but the sensor returned an empty result on
+every tick and no alert line was written. The most likely cause is that
+CLI-triggered runs carry a different code-location origin than the one the
+daemon's sensor filters on, but that was not proven, and the alternative — that
+delivery is broken in a way that would matter in production — was not ruled out.
+The logic is right; the wiring is unconfirmed. Recording that rather than
+claiming a working alert path is the point.
 
 The daily schedule is registered **stopped** by default. A schedule that starts
 itself on import is a schedule that surprises somebody.
