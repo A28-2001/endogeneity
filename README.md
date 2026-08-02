@@ -22,7 +22,8 @@ number therefore mixes real causal effect with pure selection.
 | **Pre-registration** | **Committed** (`cb281cf`) before any estimate existed. |
 | **Phase 2 — naive estimate** | **Complete.** The benchmark number, below. |
 | **Phase 3 — simulation** | **Complete.** 10 conditions, 10,000 estimates. |
-| Phase 4 onward | Not started. |
+| **Phase 4 — matching** | **Complete.** Estimate, balance, grid, E-values, placebo. |
+| Phase 5 onward | Not started. |
 
 Two datasets were inspected with the same script and the same thresholds:
 
@@ -569,6 +570,105 @@ ratio to **0.78–1.29** (0.91–0.98 in most conditions; poor overlap 3.07 → 
 That matters for attribution: with the naive SE, a coverage failure was some
 unknowable mix of real bias and an SE that was simply too small. Now the coverage
 numbers above are attributable to bias, which is the thing being studied.
+
+---
+
+## Phase 4: matching on real data
+
+The pre-registered primary specification: 1:1 nearest neighbour, with
+replacement, caliper 0.2 SD of the logit of the propensity score, logistic
+propensity model on seven pre-index covariates. Bootstrap of 1,000 resamples
+**re-running the full match inside each** (53 minutes; 1,000/1,000 succeeded).
+
+| Estimate | Value | 95% CI |
+|---|---:|---|
+| Naive (winsorized mean difference) | 109.36 | [106.10, 112.61] |
+| **Matched (primary specification)** | **99.12** | **[92.49, 101.17]** |
+
+**Matching removes only 9.4% of the naive estimate.** H1 — that the naive
+estimate exceeds the matched one — is directionally supported, but by far less
+than the pre-match imbalance would suggest.
+
+### Everything the specification asked for
+
+- **Common support:** [0.188, 0.9999]. Only **32 treated units trimmed (0.18%)**,
+  far below the 15% threshold that would restrict the population. The severe
+  positivity problem anticipated in `PREREGISTRATION.md` §5 did **not**
+  materialise once the seven-covariate model was fitted.
+- **Balance:** all seven covariates below 0.1 after matching, worst 0.0696.
+  `pre_event_count` went 0.6338 → 0.0167. See `results/figures/love_plot.png`.
+- **Sensitivity grid, 72 specifications**, all achieving balance:
+
+  | Outcome scale | Range | Median |
+  |---|---|---:|
+  | Winsorized | [90.20, 99.81] | 93.74 |
+  | Raw | [104.70, 117.14] | 109.95 |
+  | log(1+count) | [0.87, 0.97] | 0.93 |
+
+  The pre-registered primary (99.12) sits at the **top** of its family's range,
+  with the median at 93.74. Reporting the primary alone would flatter the result
+  by roughly 5 points.
+- **E-values:** 5.03 for the point estimate, 4.42 for the confidence bound
+  nearest the null, against a strongest observed covariate association of ~1.78.
+
+### Why the estimate still should not be read as causal
+
+Two checks disagree with the balance table, and they are the ones that matter.
+
+**1. The negative control fails.** A strictly pre-treatment variable deliberately
+kept *out* of the matching set — activity before the 30-day covariate window even
+opens — remains badly imbalanced after matching:
+
+> treated **23.6** vs matched control **7.6** — a ratio of **3.10×**, SMD **0.234**
+
+Every covariate the model was given sits below 0.07. One it was not given sits at
+0.234. The balance table can only certify what it was handed, and here it is
+reassuring about the wrong thing. The mechanism is the one flagged during the
+design review: a 30-day window measures **one burst**, not sustained engagement,
+so a heavy sustained rater and a casual user having an unusual month are
+indistinguishable to the matcher and have completely different futures.
+
+**The simulation predicted this.** Its `noisy_confounder_proxies` condition —
+matching on noisy measurements of a genuine confounder — produced a bias of
+**0.241**. The real data shows a residual imbalance of **0.234**. The synthetic
+half called the failure mode in the applied half, which is exactly what it was
+built to do.
+
+**2. The placebo test is a qualified pass at best.** Running the entire primary
+specification on index dates shifted back 180 days, so the outcome window ends 90
+days *before* adoption could have occurred:
+
+| | Value |
+|---|---|
+| Placebo estimate | **11.32**, CI [7.35, 15.28] |
+| Share of the real estimate | 11.4% (pre-specified threshold: 15%) |
+| Sample surviving the shift | **846 — 1.7%** of the real n |
+| Balance achieved | **No** — max SMD 0.1344 |
+
+It clears the numeric threshold fixed in advance, so it is recorded as a pass.
+But it fails the *spirit* of §8.7, which asks for an effect "near zero": the
+interval **excludes zero**, the sample collapses to 1.7%, and matching does not
+achieve balance on it. The pipeline produces ~11 units of apparent effect where
+none can exist. That is consistent in size and direction with the residual
+confounding the negative control found, and it should be read as a floor on how
+much of the 99.12 is artefact.
+
+The sample collapse is itself informative: shifting the index back 180 days
+requires activity in a window most users simply do not have, which is the burst
+structure asserting itself again.
+
+### What this adds up to
+
+The naive 109.36 is not mostly selection — matching moves it by only 9.4%. But
+the corrected 99.12 cannot be called the causal effect either: two independent
+diagnostics show the arms remain different in pre-treatment ways the covariates
+never captured, and the E-value's apparent robustness (5.03 against an observed
+maximum of 1.78) is answering a question about a *single* unmeasured confounder
+when the measured residual is already 1.24 on the same scale.
+
+The defensible statement is the interval, not a point: **the true effect is
+positive and materially smaller than the naive number, with residual
+confounding of unknown but non-trivial size still in it.**
 
 ---
 

@@ -103,7 +103,7 @@ drawn_stratified as (
       on  tp.activity_stratum = d.activity_stratum
       and tp.tnum = (hash(d.user_id::varchar || '|stratum|{{ var("seed") }}')
                      % d.n_in_stratum)::bigint
-    where d.n_in_stratum > 0
+    where d.n_in_stratum > 0 and {{ var('control_index_stratified') }}
 
 ),
 
@@ -120,7 +120,7 @@ drawn_fallback as (
     join global_pool gp
       on gp.gnum = (hash(d.user_id::varchar || '|global|{{ var("seed") }}')
                     % g.n)::bigint
-    where d.n_in_stratum = 0
+    where d.n_in_stratum = 0 or not {{ var('control_index_stratified') }}
 
 ),
 

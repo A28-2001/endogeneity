@@ -17,8 +17,22 @@ with both_arms as (
 
 )
 
+{# Computed in Jinja, not SQL: rendering `-180 * 86400000` as two int literals
+   overflows INT32 in DuckDB. Evaluating here emits a single int64 literal. #}
+{% set shift_ms = var('index_shift_days') * 86400000 %}
+
+-- index_shift_days implements the placebo test (spec 8.7). At 0 this is the
+-- real design. At a negative value every index date moves BACKWARDS, so the
+-- outcome window lands entirely before any real adoption could have occurred
+-- and the estimated effect must come out near zero. If it does not, something
+-- in the pipeline is manufacturing an effect and no real result can be trusted.
 select
-    b.*,
+    b.user_id,
+    b.is_treated,
+    b.index_ts + ({{ shift_ms }}) as index_ts,
+    b.index_seq,
+    b.lifetime_n_events,
+    b.index_rel_position,
     s.activity_stratum
 from both_arms b
 join {{ ref('int_user_activity_strata') }} s using (user_id)

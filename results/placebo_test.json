@@ -1,0 +1,20 @@
+{
+  "generated_at": "2026-08-02T03:21:29.696804+00:00",
+  "shift_days": -180,
+  "tolerance_share": 0.15,
+  "real_matched_att": 99.1226310572045,
+  "placebo": {
+    "n": 846,
+    "n_treated": 538,
+    "att": 11.316666666666665,
+    "se": 2.0235904033624412,
+    "ci_low": 7.35042947607628,
+    "ci_high": 15.28290385725705,
+    "n_treated_matched": 516,
+    "pct_treated_trimmed": 3.345724907063197,
+    "max_abs_smd_after": 0.13444442783825797,
+    "balanced": false
+  },
+  "placebo_share_of_real": 0.11416834426172286,
+  "passed": true
+}

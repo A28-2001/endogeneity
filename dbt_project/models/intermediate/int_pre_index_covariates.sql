@@ -75,6 +75,19 @@ genre_agg as (
 
 ),
 
+prior_window as (
+
+    select
+        i.user_id,
+        count(*) as prior_events
+    from {{ ref('int_user_index') }} i
+    join {{ ref('stg_events') }} e
+      on  e.user_id  = i.user_id
+      and e.event_ts <  i.index_ts - {{ pre_ms }}
+    group by 1
+
+),
+
 event_agg as (
 
     select
@@ -114,6 +127,17 @@ select
     -- residual variation remains within the retained decade (31-38%).
     extract(year from to_timestamp(i.index_ts / 1000))::int as index_calendar_year,
 
+    -- NEGATIVE CONTROL COVARIATE. Activity strictly BEFORE the covariate window
+    -- opens, i.e. more than pre_days before the index date. Entirely
+    -- pre-treatment, and deliberately NOT in configs/covariates.yaml, so it is
+    -- never matched on.
+    --
+    -- That makes it a test the balance table cannot pass by construction: after
+    -- matching, if the arms are genuinely comparable this should be balanced
+    -- too. If it is not, the covariate set has missed part of the confounding
+    -- and the balance table is reassuring about the wrong thing.
+    coalesce(pw.prior_events, 0)                  as diag_events_before_cov_window,
+
     e.pre_window_min_ts,
     e.pre_window_max_ts
 from {{ ref('int_user_index') }} i
@@ -121,3 +145,4 @@ join {{ ref('stg_user_timeline') }} t using (user_id)
 left join event_agg   e using (user_id)
 left join session_agg s using (user_id)
 left join genre_agg   g using (user_id)
+left join prior_window pw using (user_id)

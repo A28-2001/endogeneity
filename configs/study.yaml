@@ -54,6 +54,16 @@ design:
   # fallback is never needed for the genres under study.
   n_activity_strata: 10
 
+  # Placebo test (spec 8.7). 0 = the real design. Negative shifts every index
+  # date backwards so the outcome window falls entirely before adoption; the
+  # estimate must then come out near zero.
+  index_shift_days: 0
+
+  # Sensitivity dimension. false reproduces the unconditional control-index draw
+  # that Phase 1 measured to be wrong, so its cost can be reported rather than
+  # asserted.
+  control_index_stratified: true
+
 sampling:
   # Phase 0 decision 4.3. Nearest-neighbour matching is O(n_treated x n_control).
   max_users: 50000

@@ -88,11 +88,25 @@ def logit(p: np.ndarray) -> np.ndarray:
     return np.log(p / (1.0 - p))
 
 
-def fit_propensity(x: np.ndarray, t: np.ndarray) -> np.ndarray:
-    """Logistic regression propensity score, per the pre-registered spec."""
-    model = LogisticRegression(max_iter=1000, solver="lbfgs")
-    model.fit(x, t)
-    return model.predict_proba(x)[:, 1]
+def fit_propensity(x: np.ndarray, t: np.ndarray, model: str = "logistic") -> np.ndarray:
+    """Propensity score. Logistic is the pre-registered primary.
+
+    "gbm" is the shallow gradient boosting alternative named in the sensitivity
+    grid. Kept deliberately shallow (depth 3): the spec forbids causal forests and
+    deep methods, and the simulation showed propensity misspecification barely
+    matters anyway (nonlinear assignment: bias 0.016, coverage 0.944), so a more
+    flexible model is not where the risk lives.
+    """
+    if model == "logistic":
+        clf = LogisticRegression(max_iter=1000, solver="lbfgs")
+    elif model == "gbm":
+        from sklearn.ensemble import HistGradientBoostingClassifier
+        clf = HistGradientBoostingClassifier(max_depth=3, max_iter=150,
+                                             learning_rate=0.1, random_state=20260731)
+    else:
+        raise ValueError(f"unknown propensity model {model!r}")
+    clf.fit(x, t)
+    return clf.predict_proba(x)[:, 1]
 
 
 def common_support_mask(ps: np.ndarray, t: np.ndarray) -> np.ndarray:
@@ -146,6 +160,7 @@ def match_att(
     trim_to_common_support: bool = True,
     balance_threshold: float = 0.1,
     ci_level: float = 0.95,
+    ps_model: str = "logistic",
 ) -> MatchResult:
     """Estimate the ATT by propensity matching. Returns the estimate and diagnostics.
 
@@ -159,7 +174,7 @@ def match_att(
     n_treated_total = int((t == 1).sum())
     smd_before = standardised_mean_differences(x, t, covariate_names)
 
-    ps = fit_propensity(x, t)
+    ps = fit_propensity(x, t, model=ps_model)
 
     if trim_to_common_support:
         keep = common_support_mask(ps, t)

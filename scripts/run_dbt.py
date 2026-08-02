@@ -49,6 +49,8 @@ def main() -> int:
     ap.add_argument("--genre")
     ap.add_argument("--pre-days", type=int)
     ap.add_argument("--post-days", type=int)
+    ap.add_argument("--index-shift-days", type=int)
+    ap.add_argument("--control-index-stratified", choices=("true", "false"))
     args, passthrough = ap.parse_known_args()
 
     overrides = {}
@@ -58,6 +60,10 @@ def main() -> int:
         overrides["pre_days"] = args.pre_days
     if args.post_days:
         overrides["post_days"] = args.post_days
+    if args.index_shift_days is not None:
+        overrides["index_shift_days"] = args.index_shift_days
+    if args.control_index_stratified is not None:
+        overrides["control_index_stratified"] = args.control_index_stratified == "true"
 
     return run(args.command, overrides, passthrough)
 

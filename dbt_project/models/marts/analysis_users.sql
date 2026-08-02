@@ -38,6 +38,7 @@ select
     e.pre_n_sessions,
     e.pre_mean_session_min,
     e.tenure_at_index_days,
+    e.diag_events_before_cov_window,
     e.index_calendar_year,
 
     -- outcome

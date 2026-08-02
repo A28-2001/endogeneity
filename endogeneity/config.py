@@ -19,7 +19,8 @@ STUDY_CONFIG = REPO_ROOT / "configs" / "study.yaml"
 # a confusing "Required var not found" three models into a build.
 REQUIRED_DBT_VARS = (
     "genre", "pre_days", "post_days", "min_pre_events", "n_activity_strata",
-    "index_min_date", "max_users", "seed",
+    "index_min_date", "index_shift_days", "control_index_stratified",
+    "max_users", "seed",
 )
 
 

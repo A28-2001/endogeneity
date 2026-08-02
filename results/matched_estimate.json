@@ -1,0 +1,184 @@
+{
+  "generated_at": "2026-08-02T03:16:14.563658+00:00",
+  "phase": 4,
+  "design": {
+    "genre": "Documentary",
+    "pre_days": 30,
+    "post_days": 90,
+    "min_pre_events": 1,
+    "index_min_date": "2016-01-01",
+    "n_activity_strata": 10,
+    "index_shift_days": 0,
+    "control_index_stratified": true
+  },
+  "n": 49917,
+  "n_treated": 17317,
+  "n_control": 32600,
+  "covariates": [
+    "pre_event_count",
+    "pre_distinct_genres",
+    "pre_days_active",
+    "pre_n_sessions",
+    "pre_mean_session_min",
+    "tenure_at_index_days",
+    "index_calendar_year"
+  ],
+  "winsorization": {
+    "quantile": 0.99,
+    "cap": 917.0
+  },
+  "primary": {
+    "att": 99.1226310572045,
+    "se_cluster_robust": 2.0113655074059107,
+    "se_naive_pair": 1.6879998443941195,
+    "ci_low_bootstrap": 92.49039553557185,
+    "ci_high_bootstrap": 101.16697310106767,
+    "bootstrap_resamples": 1000,
+    "bootstrap_succeeded": 1000,
+    "n_treated_matched": 17149,
+    "n_treated_total": 17317,
+    "n_control_used": 10251
+  },
+  "common_support": {
+    "ps_low": 0.187710203239546,
+    "ps_high": 0.9998747796351074,
+    "n_trimmed_treated": 32,
+    "n_trimmed_control": 4,
+    "pct_treated_trimmed": 0.18478951319512618,
+    "restricted_subpopulation": false
+  },
+  "balance": {
+    "rows": [
+      {
+        "covariate": "pre_event_count",
+        "smd_before": 0.6338211136222204,
+        "smd_after": 0.016722948962003544,
+        "abs_smd_before": 0.6338211136222204,
+        "abs_smd_after": 0.016722948962003544,
+        "improved": true,
+        "balanced_after": true
+      },
+      {
+        "covariate": "pre_mean_session_min",
+        "smd_before": 0.43214939630476373,
+        "smd_after": -0.009791734058773493,
+        "abs_smd_before": 0.43214939630476373,
+        "abs_smd_after": 0.009791734058773493,
+        "improved": true,
+        "balanced_after": true
+      },
+      {
+        "covariate": "pre_distinct_genres",
+        "smd_before": 0.40314614134991356,
+        "smd_after": -0.03818238452389839,
+        "abs_smd_before": 0.40314614134991356,
+        "abs_smd_after": 0.03818238452389839,
+        "improved": true,
+        "balanced_after": true
+      },
+      {
+        "covariate": "pre_days_active",
+        "smd_before": 0.28908367565717785,
+        "smd_after": -0.008159111063896525,
+        "abs_smd_before": 0.28908367565717785,
+        "abs_smd_after": 0.008159111063896525,
+        "improved": true,
+        "balanced_after": true
+      },
+      {
+        "covariate": "pre_n_sessions",
+        "smd_before": 0.2844378646047396,
+        "smd_after": 0.0140400794009914,
+        "abs_smd_before": 0.2844378646047396,
+        "abs_smd_after": 0.0140400794009914,
+        "improved": true,
+        "balanced_after": true
+      },
+      {
+        "covariate": "tenure_at_index_days",
+        "smd_before": 0.16433549286781057,
+        "smd_after": -0.06963597657993928,
+        "abs_smd_before": 0.16433549286781057,
+        "abs_smd_after": 0.06963597657993928,
+        "improved": true,
+        "balanced_after": true
+      },
+      {
+        "covariate": "index_calendar_year",
+        "smd_before": 0.02160073814965868,
+        "smd_after": 0.01102611977662276,
+        "abs_smd_before": 0.02160073814965868,
+        "abs_smd_after": 0.01102611977662276,
+        "improved": true,
+        "balanced_after": true
+      }
+    ],
+    "max_abs_smd_after": 0.06963597657993928,
+    "balanced": true
+  },
+  "negative_control": {
+    "covariate": "diag_events_before_cov_window",
+    "treated_mean": 23.59239605807919,
+    "matched_control_mean": 7.605691293953,
+    "ratio": 3.101939737790386,
+    "smd_after": 0.23373821016682483,
+    "balanced": false
+  },
+  "e_values": {
+    "rate_ratio_matched": 2.791804689168516,
+    "e_value_point": 5.028402268818194,
+    "e_value_ci_bound": 4.422120525951208,
+    "covariate_benchmark": {
+      "per_covariate": {
+        "pre_event_count": {
+          "smd": 0.6338211136222204,
+          "approx_rr": 1.780291675278876,
+          "e_value_equivalent": 2.958912383474855
+        },
+        "pre_distinct_genres": {
+          "smd": 0.40314614134991356,
+          "approx_rr": 1.443200170733744,
+          "e_value_equivalent": 2.2429667379720626
+        },
+        "pre_days_active": {
+          "smd": 0.28908367565717785,
+          "approx_rr": 1.300912764783078,
+          "e_value_equivalent": 1.9265814125451937
+        },
+        "pre_n_sessions": {
+          "smd": 0.2844378646047396,
+          "approx_rr": 1.2954245208892923,
+          "e_value_equivalent": 1.9140521701517224
+        },
+        "pre_mean_session_min": {
+          "smd": 0.43214939630476373,
+          "approx_rr": 1.4817976078387123,
+          "e_value_equivalent": 2.3267393471070585
+        },
+        "tenure_at_index_days": {
+          "smd": 0.16433549286781057,
+          "approx_rr": 1.161306075055056,
+          "e_value_equivalent": 1.5941174946187306
+        },
+        "index_calendar_year": {
+          "smd": 0.02160073814965868,
+          "approx_rr": 1.0198511361724274,
+          "e_value_equivalent": 1.1621367776819054
+        }
+      },
+      "strongest_covariate": "pre_event_count",
+      "strongest_approx_rr": 1.780291675278876
+    }
+  },
+  "naive_comparison": {
+    "naive_att": 109.35505194370863,
+    "pct_removed_by_matching": 9.357062801059568
+  },
+  "sensitivity_grid": {
+    "n_specifications": 72,
+    "winsorized_range": [
+      90.20023405500292,
+      99.80750710680513
+    ]
+  }
+}

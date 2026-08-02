@@ -33,6 +33,7 @@ joined as (
         c.pre_n_sessions,
         c.pre_mean_session_min,
         c.tenure_at_index_days,
+        c.diag_events_before_cov_window,
         c.index_calendar_year,
         c.pre_window_min_ts,
         c.pre_window_max_ts,
