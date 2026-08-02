@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-08-02T03:21:29.696804+00:00",
+  "generated_at": "2026-08-02T15:57:27.574458+00:00",
   "shift_days": -180,
   "tolerance_share": 0.15,
-  "real_matched_att": 99.1226310572045,
+  "real_matched_att": 99.07598110677007,
   "placebo": {
     "n": 846,
     "n_treated": 538,
@@ -15,6 +15,6 @@
     "max_abs_smd_after": 0.13444442783825797,
     "balanced": false
   },
-  "placebo_share_of_real": 0.11416834426172286,
+  "placebo_share_of_real": 0.11422210045511598,
   "passed": true
 }

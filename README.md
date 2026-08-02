@@ -214,6 +214,33 @@ activity. Quality clean: zero duplicate `(user, movie)` pairs, zero ratings
 without a movie row, ratings in [0.5, 5.0], timestamps correctly Unix **seconds**
 (converted to ms by the adapter).
 
+### This is a reframe, and it is not feature adoption
+
+MovieLens contains no product feature, so the question is reframed to fit the
+data honestly:
+
+> Does a user's first documentary rating cause more subsequent rating activity,
+> or do users who were already going to keep rating simply try more genres along
+> the way?
+
+Rating a documentary is **genre exploration by an existing user**, not adoption
+of a product feature. Three differences a reader should hold onto:
+
+- Nobody was shown a documentary and asked to try it. There is no prompt, no
+  onboarding, no launch — only a user browsing a catalogue.
+- MovieLens raters are a self-selected population who volunteer film ratings.
+  They are not typical product users, and the study period is one platform over
+  one decade.
+- The treatment is partly a by-product of volume: adoption runs from 8.3% in the
+  least-active decile of users to 89.9% in the most active, so "ever rated a
+  documentary" is substantially "rated a lot of things."
+
+What carries over to feature adoption is the **confounding structure** — an
+optional action, chosen disproportionately by the already-engaged, followed by an
+outcome that engagement also drives. That is what makes the methodological
+findings transferable. The effect size itself is about MovieLens and documentaries,
+and should not be read as an estimate of what any feature does to retention.
+
 ### Genre selection
 
 Selection rule, fixed before looking at results: the genre's adoption rate must
@@ -584,7 +611,7 @@ propensity model on seven pre-index covariates. Bootstrap of 1,000 resamples
 | Estimate | Value | 95% CI |
 |---|---:|---|
 | Naive (winsorized mean difference) | 109.36 | [106.10, 112.61] |
-| **Matched (primary specification)** | **99.12** | **[92.49, 101.17]** |
+| **Matched (primary specification)** | **99.08** | **[92.49, 101.16]** |
 
 **Matching removes only 9.4% of the naive estimate.** H1 — that the naive
 estimate exceeds the matched one — is directionally supported, but by far less
@@ -602,14 +629,14 @@ than the pre-match imbalance would suggest.
 
   | Outcome scale | Range | Median |
   |---|---|---:|
-  | Winsorized | [90.20, 99.81] | 93.74 |
-  | Raw | [104.70, 117.14] | 109.95 |
+  | Winsorized | [90.20, 99.76] | 93.64 |
+  | Raw | [104.70, 117.09] | 109.98 |
   | log(1+count) | [0.87, 0.97] | 0.93 |
 
-  The pre-registered primary (99.12) sits at the **top** of its family's range,
-  with the median at 93.74. Reporting the primary alone would flatter the result
+  The pre-registered primary (99.08) sits at the **top** of its family's range,
+  with the median at 93.64. Reporting the primary alone would flatter the result
   by roughly 5 points.
-- **E-values:** 5.03 for the point estimate, 4.42 for the confidence bound
+- **E-values:** 5.02 for the point estimate, 4.42 for the confidence bound
   nearest the null, against a strongest observed covariate association of ~1.78.
 
 ### The two structural specifications
@@ -621,12 +648,12 @@ original spec, because Phase 1 measured them to be where the discretion lives.
 
 | Specification | n | ATT | 95% CI |
 |---|---:|---:|---|
-| Registered (stratified, 30d) | 49,917 | 99.12 | [95.2, 103.1] |
-| Unconditional control index | 49,931 | 96.75 | [92.9, 100.6] |
+| Registered (stratified, 30d) | 49,917 | 99.08 | [95.1, 103.0] |
+| Unconditional control index | 49,931 | 96.80 | [93.0, 100.6] |
 | Long covariate window (365d) | 49,928 | 95.19 | [90.8, 99.5] |
-| Unconditional + 365d | 49,913 | 96.44 | [92.5, 100.4] |
+| Unconditional + 365d | 49,913 | 96.43 | [92.5, 100.3] |
 
-**Range [95.19, 99.12], spread 3.93.** Worth stating plainly, because it corrects
+**Range [95.19, 99.08], spread 3.89.** Worth stating plainly, because it corrects
 something claimed earlier: Phase 1 called the control index rule the largest
 researcher degree of freedom in the applied half. That was true of its effect on
 the **covariates**, and is *not* true of its effect on the **estimate**, which it
@@ -678,7 +705,7 @@ interval **excludes zero**, the sample collapses to 1.7%, and matching does not
 achieve balance on it. The pipeline produces ~11 units of apparent effect where
 none can exist. That is consistent in size and direction with the residual
 confounding the negative control found, and it should be read as a floor on how
-much of the 99.12 is artefact.
+much of the 99.08 is artefact.
 
 The sample collapse is itself informative: shifting the index back 180 days
 requires activity in a window most users simply do not have, which is the burst
@@ -687,9 +714,9 @@ structure asserting itself again.
 ### What this adds up to
 
 The naive 109.36 is not mostly selection — matching moves it by only 9.4%. But
-the corrected 99.12 cannot be called the causal effect either: two independent
+the corrected 99.08 cannot be called the causal effect either: two independent
 diagnostics show the arms remain different in pre-treatment ways the covariates
-never captured, and the E-value's apparent robustness (5.03 against an observed
+never captured, and the E-value's apparent robustness (5.02 against an observed
 maximum of 1.78) is answering a question about a *single* unmeasured confounder
 when the measured residual is already 1.24 on the same scale.
 
@@ -764,7 +791,7 @@ comparable.
 
 For transparency only — **not a causal estimate**, since the assumption it rests
 on is false — the mechanical DiD value is **−19.55** [−24.32, −14.99], against a
-matched estimate of **+99.12**. Opposite signs.
+matched estimate of **+99.08**. Opposite signs.
 
 That is not a contradiction to be resolved by picking a favourite. It is what
 happens when two estimators lean on different assumptions and *both* assumptions
