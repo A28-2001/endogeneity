@@ -1,0 +1,4 @@
+sort_order,estimator,description,estimate,ci_low,ci_high,is_causal_claim
+1,1. Crude,"Ever-adopted vs never, measured from account creation",176.86,172.96,180.84,No — carries immortal time bias
+2,2. Naive,"Correct index dates, no adjustment for selection",109.36,106.1,112.61,"No — this is the benchmark, knowingly confounded"
+3,3. Matched,Pre-registered propensity matching,99.08,92.49,101.16,No — an upper bound; diagnostics show residual confounding
