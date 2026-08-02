@@ -1,0 +1,104 @@
+{
+  "generated_at": "2026-08-02T15:21:32.550726+00:00",
+  "phase": 5,
+  "cohort_year": 2016,
+  "cohort_selection_rule": "largest treated arm among fully observable panels",
+  "cohorts_available": [
+    {
+      "yr": 2015,
+      "treated": 3,
+      "control": 5
+    },
+    {
+      "yr": 2016,
+      "treated": 3178,
+      "control": 6360
+    },
+    {
+      "yr": 2017,
+      "treated": 2717,
+      "control": 5581
+    },
+    {
+      "yr": 2018,
+      "treated": 2267,
+      "control": 4269
+    },
+    {
+      "yr": 2019,
+      "treated": 2496,
+      "control": 3807
+    },
+    {
+      "yr": 2020,
+      "treated": 2715,
+      "control": 5094
+    },
+    {
+      "yr": 2021,
+      "treated": 1960,
+      "control": 3408
+    },
+    {
+      "yr": 2022,
+      "treated": 1245,
+      "control": 2566
+    },
+    {
+      "yr": 2023,
+      "treated": 736,
+      "control": 1510
+    }
+  ],
+  "n_users": 9538,
+  "n_treated": 3178,
+  "n_control": 6360,
+  "reference_period": -1,
+  "betas": {
+    "-4": -61.706665221986064,
+    "-3": -60.81589435624636,
+    "-2": -60.49872917581962,
+    "-1": 0.0,
+    "0": 56.34708184412488,
+    "1": -56.319503188192414,
+    "2": -58.675762514298384
+  },
+  "ci_low": {
+    "-4": -66.44040788478969,
+    "-3": -65.70265681711136,
+    "-2": -65.25785338767707,
+    "-1": 0.0,
+    "0": 46.6361499929745,
+    "1": -61.14802236830648,
+    "2": -63.19905389994498
+  },
+  "ci_high": {
+    "-4": -57.10330543912354,
+    "-3": -56.18699063629275,
+    "-2": -56.031364285615325,
+    "-1": 0.0,
+    "0": 65.36407695793802,
+    "1": -52.249285694495555,
+    "2": -54.483261418419076
+  },
+  "parallel_trends": {
+    "tested_periods": [
+      -4,
+      -3,
+      -2
+    ],
+    "chi2": 720.3753352450543,
+    "df": 3,
+    "p_value": 0.0,
+    "alpha": 0.05,
+    "violated": true
+  },
+  "did": {
+    "reported_as_causal": false,
+    "estimate": -19.549394619455306,
+    "ci_low": -24.323875855429037,
+    "ci_high": -14.993879839844945,
+    "note": "NOT a causal estimate -- parallel trends violated; shown for transparency only"
+  },
+  "bootstrap_resamples": 200
+}

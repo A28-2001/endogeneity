@@ -23,7 +23,8 @@ number therefore mixes real causal effect with pure selection.
 | **Phase 2 — naive estimate** | **Complete.** The benchmark number, below. |
 | **Phase 3 — simulation** | **Complete.** 10 conditions, 10,000 estimates. |
 | **Phase 4 — matching** | **Complete.** Estimate, balance, grid, E-values, placebo. |
-| Phase 5 onward | Not started. |
+| **Phase 5 — DiD** | **Complete.** Not estimable: parallel trends violated. |
+| Phase 6 onward | Not started. |
 
 Two datasets were inspected with the same script and the same thresholds:
 
@@ -669,6 +670,83 @@ when the measured residual is already 1.24 on the same scale.
 The defensible statement is the interval, not a point: **the true effect is
 positive and materially smaller than the naive number, with residual
 confounding of unknown but non-trivial size still in it.**
+
+---
+
+## Phase 5: difference-in-differences — not estimable, and why
+
+**Verdict: parallel trends violated. No DiD estimate is reported as causal.**
+
+This was the pre-registered outcome for exactly this case. `PREREGISTRATION.md`
+§7 fixed the rule before the test ran: a joint test of the pre-treatment
+event-study coefficients, and if p < 0.05 the assumption the estimator rests on
+is false, so no number it produces is a causal effect.
+
+Single adoption cohort (spec §8.5): the 2016 adopters, chosen on sample size
+alone — the largest treated arm among fully observable panels — never on the
+answer it gives. 9,538 users (3,178 treated / 6,360 control), four pre-treatment
+periods as §8.6 requires.
+
+> Joint test on periods {−4, −3, −2}: **χ²(3) = 720.38, p < 0.00001**
+
+### The event study shows something worse than diverging trends
+
+Mean ratings per 30-day period, raw levels:
+
+| Period | Treated | Control | Ratio |
+|---|---:|---:|---:|
+| −4 | 0.9 | 0.3 | 2.98× |
+| −3 | 1.7 | 0.2 | 7.17× |
+| −2 | 2.5 | 0.7 | 3.53× |
+| **−1** (reference) | **99.3** | **36.9** | 2.69× |
+| **0** (contains index) | **162.4** | **43.7** | 3.71× |
+| 1 | 6.8 | 0.8 | 8.90× |
+| 2 | 4.1 | 0.4 | 9.82× |
+
+**Both arms are essentially inactive except in the two periods around the index
+date.** Users appear, rate a hundred films in a couple of months, and leave.
+
+That is not a trend that fails to be parallel. It is the absence of any trend at
+all. DiD assumes a stable baseline that treatment perturbs; here the baseline is
+approximately zero, the index date sits at the peak of a one-off burst, and
+everything after it is decay. The pre-periods −4 to −2 are flat *relative to each
+other* — the violation is driven entirely by the reference period being a spike
+rather than a baseline. No choice of reference period rescues this, because the
+problem is the data's shape, not the specification.
+
+**This is the honest, documented reason the estimate was not produced**, which
+spec §5 Phase 5 explicitly permits as an exit criterion.
+
+### It independently confirms the Phase 4 diagnosis
+
+Look at the ratio column in the three periods that are *entirely pre-treatment*:
+treated users are **3× to 7× more active than controls before the treatment
+happens at all**. That cannot be caused by a treatment that has not occurred.
+
+So three separate diagnostics now agree:
+
+| Diagnostic | What it found |
+|---|---|
+| Negative control (Phase 4) | Pre-treatment activity outside the covariate window: 3.10× imbalance, SMD 0.234 |
+| Placebo test (Phase 4) | 11.32 units of effect where zero is structurally required |
+| **Event study (Phase 5)** | **Treated 3–7× more active in every pre-treatment period** |
+
+Matching balanced the covariates it was handed. It did not make the groups
+comparable.
+
+### The two methods disagree in sign
+
+For transparency only — **not a causal estimate**, since the assumption it rests
+on is false — the mechanical DiD value is **−19.55** [−24.32, −14.99], against a
+matched estimate of **+99.12**. Opposite signs.
+
+That is not a contradiction to be resolved by picking a favourite. It is what
+happens when two estimators lean on different assumptions and *both* assumptions
+are strained by the same underlying feature of the data. Matching compares levels
+and inherits the residual confounding. DiD compares changes from a reference
+period that is itself an artefact of how the index date was defined. Reporting
+one number and quietly dropping the other would have hidden precisely the
+information a reader needs.
 
 ---
 
