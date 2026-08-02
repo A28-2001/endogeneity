@@ -741,7 +741,7 @@ alone — the largest treated arm among fully observable panels — never on the
 answer it gives. 9,538 users (3,178 treated / 6,360 control), four pre-treatment
 periods as §8.6 requires.
 
-> Joint test on periods {−4, −3, −2}: **χ²(3) = 720.38, p < 0.00001**
+> Joint test on periods {−4, −3, −2}: **χ²(3) = 710.77, p < 0.00001**
 
 ### The event study shows something worse than diverging trends
 
