@@ -418,6 +418,7 @@ dependency whose `pathspec` requirement contradicts dbt-core's.
 
 ```
 README.md              this file — the study
+LICENSE                MIT (code and analysis); data is not redistributed
 PREREGISTRATION.md     the plan, committed before any estimate existed
 LIMITATIONS.md         12 substantive limitations, 5 engineering
 docs/BUILD_LOG.md      phase-by-phase record of how it was built

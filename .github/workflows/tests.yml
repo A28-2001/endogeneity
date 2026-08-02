@@ -1,0 +1,43 @@
+# Runs the test suite on every push and pull request.
+#
+# Deliberately does NOT run the pipeline. The tests that matter here are the
+# ones that need no data: the trivial-case simulation test, the matching and
+# estimand tests, the E-value arithmetic, the parallel-trends decision rule, and
+# the report-consistency pins. Downloading 250 MB of MovieLens on every push to
+# re-derive numbers that are already committed in results/ would buy nothing.
+#
+# The dbt tests are excluded for the same reason -- they need a built DuckDB.
+# `python scripts/run_dbt.py build` covers those locally and in Dagster.
+
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Check the dependency tree is consistent
+        # This project hit two real conflicts that still let everything import
+        # (dagster-dbt pinning dbt-core, and causalml pulling an incompatible
+        # black). A broken resolution must fail loudly here.
+        run: pip check
+
+      - name: Run tests
+        run: pytest -q
