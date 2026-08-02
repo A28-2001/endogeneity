@@ -11,6 +11,14 @@
 -- actually achieves, so this fails on a real regression rather than on sampling
 -- noise in a thinly populated stratum.
 
+{# Only meaningful when the stratified draw is actually in use. The
+   unconditional draw is a REGISTERED sensitivity specification
+   (PREREGISTRATION section 8), and under it a 100% fallback rate and an
+   unstratified result are the intended behaviour, not a defect. Without this
+   guard the test would block its own sensitivity analysis from running. #}
+{% if not var('control_index_stratified') %}
+select 1 where false
+{% else %}
 with by_stratum as (
 
     select
@@ -35,3 +43,5 @@ from by_stratum
 where n_treated > 0
   and n_control > 0
   and abs(treated_rel_pos - control_rel_pos) > 0.05
+
+{% endif %}

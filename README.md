@@ -612,6 +612,32 @@ than the pre-match imbalance would suggest.
 - **E-values:** 5.03 for the point estimate, 4.42 for the confidence bound
   nearest the null, against a strongest observed covariate association of ~1.78.
 
+### The two structural specifications
+
+Five of the seven pre-registered grid dimensions change only the estimator and
+ran inside the main analysis. The remaining two change the **data**, so each
+needs its own dbt build — and these are the two dimensions added beyond the
+original spec, because Phase 1 measured them to be where the discretion lives.
+
+| Specification | n | ATT | 95% CI |
+|---|---:|---:|---|
+| Registered (stratified, 30d) | 49,917 | 99.12 | [95.2, 103.1] |
+| Unconditional control index | 49,931 | 96.75 | [92.9, 100.6] |
+| Long covariate window (365d) | 49,928 | 95.19 | [90.8, 99.5] |
+| Unconditional + 365d | 49,913 | 96.44 | [92.5, 100.4] |
+
+**Range [95.19, 99.12], spread 3.93.** Worth stating plainly, because it corrects
+something claimed earlier: Phase 1 called the control index rule the largest
+researcher degree of freedom in the applied half. That was true of its effect on
+the **covariates**, and is *not* true of its effect on the **estimate**, which it
+moves by 2.4.
+
+Combined with the 72-specification estimator grid, the whole defensible range is
+roughly **[90, 100]**. The estimate is robust to specification. What it is not
+robust to is the confounding that no specification addresses — and lengthening
+the covariate window to a full year does **not** close the negative-control gap
+(treated 11.0 vs control 1.8, still ~6×). More covariate history is not the fix.
+
 ### Why the estimate still should not be read as causal
 
 Two checks disagree with the balance table, and they are the ones that matter.

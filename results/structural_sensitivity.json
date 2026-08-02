@@ -1,0 +1,73 @@
+{
+  "generated_at": "2026-08-02T15:40:02.434093+00:00",
+  "long_window_days": 365,
+  "specifications": [
+    {
+      "n": 49917,
+      "n_treated": 17317,
+      "att": 99.1226310572045,
+      "ci_low": 95.18035466268891,
+      "ci_high": 103.06490745172009,
+      "max_abs_smd_after": 0.06963597657993928,
+      "balanced": true,
+      "pct_treated_trimmed": 0.18478951319512618,
+      "negative_control_treated_mean": 23.62585898250274,
+      "negative_control_control_mean": 4.341533742331288,
+      "specification": "registered (stratified, 30d)",
+      "overrides": {}
+    },
+    {
+      "n": 49931,
+      "n_treated": 17337,
+      "att": 96.75476506964102,
+      "ci_low": 92.9493248641587,
+      "ci_high": 100.56020527512335,
+      "max_abs_smd_after": 0.0663866669106509,
+      "balanced": true,
+      "pct_treated_trimmed": 0.02884005306569764,
+      "negative_control_treated_mean": 23.617407856030454,
+      "negative_control_control_mean": 4.610572498005768,
+      "specification": "unconditional control index",
+      "overrides": {
+        "control_index_stratified": false
+      }
+    },
+    {
+      "n": 49928,
+      "n_treated": 17354,
+      "att": 95.18782578477933,
+      "ci_low": 90.82887026775973,
+      "ci_high": 99.54678130179894,
+      "max_abs_smd_after": 0.07244791492270482,
+      "balanced": true,
+      "pct_treated_trimmed": 0.1440590065690907,
+      "negative_control_treated_mean": 10.990664976374322,
+      "negative_control_control_mean": 1.7935470006753853,
+      "specification": "long covariate window (365d)",
+      "overrides": {
+        "pre_days": 365
+      }
+    },
+    {
+      "n": 49913,
+      "n_treated": 17387,
+      "att": 96.43599907812823,
+      "ci_low": 92.51762004502757,
+      "ci_high": 100.3543781112289,
+      "max_abs_smd_after": 0.11201385315984728,
+      "balanced": false,
+      "pct_treated_trimmed": 0.04025996434117444,
+      "negative_control_treated_mean": 10.990625179731984,
+      "negative_control_control_mean": 2.1114800467318453,
+      "specification": "unconditional + 365d",
+      "overrides": {
+        "control_index_stratified": false,
+        "pre_days": 365
+      }
+    }
+  ],
+  "att_range": [
+    95.18782578477933,
+    99.1226310572045
+  ]
+}

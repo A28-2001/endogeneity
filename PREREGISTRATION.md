@@ -311,3 +311,18 @@ silently contaminating all nine others.
 This changes no hypothesis, estimand, specification, or planted effect. It is
 recorded because the noise level was changed *after* seeing a simulation result,
 which is exactly the kind of step that must be visible rather than silent.
+
+**2026-08-01 — "full pre-index history" implemented as a 365-day window.** The §8
+grid names a covariate window of "30 days, full pre-index history". Literally
+unbounded is not implementable: §4.4 requires the covariate window to sit inside
+the observation period, so a 28-year window would exclude the entire sample. A
+365-day window is used instead, which for this population is effectively full
+history — mean tenure at index is ~103 days, and only 12.4% of treated users have
+any history older than 30 days at all.
+
+Both structural dimensions (control index rule, covariate window) were run and
+are reported in `results/structural_sensitivity.json`. The estimate moves very
+little across them: range [95.19, 99.12], spread 3.93. Worth stating plainly,
+because Phase 1 called the control index rule the largest researcher degree of
+freedom in the applied half — that was true of its effect on the COVARIATES, and
+is not true of its effect on the final estimate, which shifts by 2.4.

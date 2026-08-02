@@ -5,6 +5,14 @@
 --
 -- Fails above 5%. Currently 0% for both candidate genres at 10 strata.
 
+{# Only meaningful when the stratified draw is actually in use. The
+   unconditional draw is a REGISTERED sensitivity specification
+   (PREREGISTRATION section 8), and under it a 100% fallback rate and an
+   unstratified result are the intended behaviour, not a defect. Without this
+   guard the test would block its own sensitivity analysis from running. #}
+{% if not var('control_index_stratified') %}
+select 1 where false
+{% else %}
 with rates as (
 
     select
@@ -20,3 +28,5 @@ select
     round(100.0 * n_fallback / nullif(n_control, 0), 3) as pct_fallback
 from rates
 where 1.0 * n_fallback / nullif(n_control, 0) > 0.05
+
+{% endif %}
