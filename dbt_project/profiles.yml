@@ -8,3 +8,9 @@ endogeneity:
       type: duckdb
       path: "../data/endogeneity.duckdb"
       threads: 1
+      # Pin the session zone. DuckDB otherwise inherits the operating system's,
+      # and any calendar field taken from a zone-aware timestamp then depends on
+      # where the laptop is. The models avoid zone-aware timestamps anyway; this
+      # makes the guarantee hold for any future model too.
+      settings:
+        TimeZone: "UTC"

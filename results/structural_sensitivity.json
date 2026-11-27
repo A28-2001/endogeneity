@@ -1,32 +1,38 @@
 {
-  "generated_at": "2026-08-02T15:59:31.588801+00:00",
+  "generated_at": "2026-11-27T03:39:15.554016+00:00",
   "long_window_days": 365,
   "specifications": [
     {
       "n": 49917,
       "n_treated": 17317,
-      "att": 99.07598110677007,
-      "ci_low": 95.13263109488604,
-      "ci_high": 103.01933111865411,
-      "max_abs_smd_after": 0.06963750818599135,
+      "att": 99.0929500262406,
+      "ci_low": 95.12987389891224,
+      "ci_high": 103.05602615356896,
+      "max_abs_smd_after": 0.08175256811726178,
       "balanced": true,
       "pct_treated_trimmed": 0.18478951319512618,
-      "negative_control_treated_mean": 23.62585898250274,
-      "negative_control_control_mean": 4.341533742331288,
+      "negative_control_matched_treated_mean": 23.59239605807919,
+      "negative_control_matched_control_mean": 7.571986704764126,
+      "negative_control_smd_after": 0.24795845807161096,
+      "negative_control_unmatched_treated_mean": 23.62585898250274,
+      "negative_control_unmatched_control_mean": 4.341533742331288,
       "specification": "registered (stratified, 30d)",
       "overrides": {}
     },
     {
       "n": 49931,
       "n_treated": 17337,
-      "att": 96.79845691498576,
-      "ci_low": 92.99372326681394,
-      "ci_high": 100.60319056315758,
-      "max_abs_smd_after": 0.06638939392148102,
+      "att": 96.69229035427374,
+      "ci_low": 92.88494723154163,
+      "ci_high": 100.49963347700584,
+      "max_abs_smd_after": 0.07369934242656968,
       "balanced": true,
       "pct_treated_trimmed": 0.02884005306569764,
-      "negative_control_treated_mean": 23.617407856030454,
-      "negative_control_control_mean": 4.610572498005768,
+      "negative_control_matched_treated_mean": 23.560134080795237,
+      "negative_control_matched_control_mean": 8.849332485696122,
+      "negative_control_smd_after": 0.22377544562278162,
+      "negative_control_unmatched_treated_mean": 23.617407856030454,
+      "negative_control_unmatched_control_mean": 4.610572498005768,
       "specification": "unconditional control index",
       "overrides": {
         "control_index_stratified": false
@@ -35,14 +41,17 @@
     {
       "n": 49928,
       "n_treated": 17354,
-      "att": 95.18574076219159,
-      "ci_low": 90.82684337289051,
-      "ci_high": 99.54463815149266,
-      "max_abs_smd_after": 0.07245110879885135,
+      "att": 95.29010772616704,
+      "ci_low": 90.9295860764756,
+      "ci_high": 99.65062937585847,
+      "max_abs_smd_after": 0.08086486239621342,
       "balanced": true,
       "pct_treated_trimmed": 0.1440590065690907,
-      "negative_control_treated_mean": 10.990664976374322,
-      "negative_control_control_mean": 1.7935470006753853,
+      "negative_control_matched_treated_mean": 10.75315649252867,
+      "negative_control_matched_control_mean": 5.662631761844087,
+      "negative_control_smd_after": 0.11136926334771723,
+      "negative_control_unmatched_treated_mean": 10.990664976374322,
+      "negative_control_unmatched_control_mean": 1.7935470006753853,
       "specification": "long covariate window (365d)",
       "overrides": {
         "pre_days": 365
@@ -51,14 +60,17 @@
     {
       "n": 49913,
       "n_treated": 17387,
-      "att": 96.43035261580972,
-      "ci_low": 92.51196464812448,
-      "ci_high": 100.34874058349497,
-      "max_abs_smd_after": 0.11201621363412677,
+      "att": 96.41836828762351,
+      "ci_low": 92.5024450451066,
+      "ci_high": 100.33429153014042,
+      "max_abs_smd_after": 0.128003071839585,
       "balanced": false,
       "pct_treated_trimmed": 0.04025996434117444,
-      "negative_control_treated_mean": 10.990625179731984,
-      "negative_control_control_mean": 2.1114800467318453,
+      "negative_control_matched_treated_mean": 10.976722747176769,
+      "negative_control_matched_control_mean": 7.884766075132519,
+      "negative_control_smd_after": 0.06622656252486549,
+      "negative_control_unmatched_treated_mean": 10.990625179731984,
+      "negative_control_unmatched_control_mean": 2.1114800467318453,
       "specification": "unconditional + 365d",
       "overrides": {
         "control_index_stratified": false,
@@ -67,7 +79,7 @@
     }
   ],
   "att_range": [
-    95.18574076219159,
-    99.07598110677007
+    95.29010772616704,
+    99.0929500262406
   ]
 }

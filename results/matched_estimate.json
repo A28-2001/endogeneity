@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-08-02T17:01:21.673375+00:00",
+  "generated_at": "2026-11-27T03:34:33.019846+00:00",
   "phase": 4,
   "design": {
     "genre": "Documentary",
@@ -28,20 +28,26 @@
     "cap": 917.0
   },
   "primary": {
-    "att": 99.07598110677007,
-    "se_cluster_robust": 2.0119132713694077,
-    "se_naive_pair": 1.688535901083527,
-    "ci_low_bootstrap": 92.48652548173303,
-    "ci_high_bootstrap": 101.16026777854057,
+    "att": 99.0929500262406,
+    "se_cluster_robust": 2.0220147709797716,
+    "se_naive_pair": 1.6891517030230365,
+    "ci_low_bootstrap": 93.7637574391981,
+    "ci_high_bootstrap": 100.87830985949053,
+    "bootstrap_scheme": "treated units resampled, control pool fixed (PREREGISTRATION section 5)",
     "bootstrap_resamples": 1000,
     "bootstrap_succeeded": 1000,
+    "bootstrap_mean": 97.41002271027921,
+    "bootstrap_sd": 1.8704345551325638,
+    "bootstrap_share_below_point": 0.823,
+    "ci_low_cluster_robust": 95.12987389891224,
+    "ci_high_cluster_robust": 103.05602615356896,
     "n_treated_matched": 17149,
     "n_treated_total": 17317,
-    "n_control_used": 10252
+    "n_control_used": 10226
   },
   "common_support": {
-    "ps_low": 0.187710203239546,
-    "ps_high": 0.9998747796351074,
+    "ps_low": 0.1877098074396415,
+    "ps_high": 0.9998747896836012,
     "n_trimmed_treated": 32,
     "n_trimmed_control": 4,
     "pct_treated_trimmed": 0.18478951319512618,
@@ -52,82 +58,85 @@
       {
         "covariate": "pre_event_count",
         "smd_before": 0.6338211136222204,
-        "smd_after": 0.016723156897220242,
+        "smd_after": 0.015941648696167734,
         "abs_smd_before": 0.6338211136222204,
-        "abs_smd_after": 0.016723156897220242,
+        "abs_smd_after": 0.015941648696167734,
         "improved": true,
         "balanced_after": true
       },
       {
         "covariate": "pre_mean_session_min",
         "smd_before": 0.43214939630476373,
-        "smd_after": -0.00979178595561925,
+        "smd_after": -0.009773290392227713,
         "abs_smd_before": 0.43214939630476373,
-        "abs_smd_after": 0.00979178595561925,
+        "abs_smd_after": 0.009773290392227713,
         "improved": true,
         "balanced_after": true
       },
       {
         "covariate": "pre_distinct_genres",
         "smd_before": 0.40314614134991356,
-        "smd_after": -0.03818321072363666,
+        "smd_after": -0.035167057476094124,
         "abs_smd_before": 0.40314614134991356,
-        "abs_smd_after": 0.03818321072363666,
+        "abs_smd_after": 0.035167057476094124,
         "improved": true,
         "balanced_after": true
       },
       {
         "covariate": "pre_days_active",
         "smd_before": 0.28908367565717785,
-        "smd_after": -0.008159244191331957,
+        "smd_after": -0.009989790133803859,
         "abs_smd_before": 0.28908367565717785,
-        "abs_smd_after": 0.008159244191331957,
+        "abs_smd_after": 0.009989790133803859,
         "improved": true,
         "balanced_after": true
       },
       {
         "covariate": "pre_n_sessions",
         "smd_before": 0.2844378646047396,
-        "smd_after": 0.01404029567519439,
+        "smd_after": 0.012684209656229553,
         "abs_smd_before": 0.2844378646047396,
-        "abs_smd_after": 0.01404029567519439,
+        "abs_smd_after": 0.012684209656229553,
         "improved": true,
         "balanced_after": true
       },
       {
         "covariate": "tenure_at_index_days",
         "smd_before": 0.16433549286781057,
-        "smd_after": -0.06963750818599135,
+        "smd_after": -0.08175256811726178,
         "abs_smd_before": 0.16433549286781057,
-        "abs_smd_after": 0.06963750818599135,
+        "abs_smd_after": 0.08175256811726178,
         "improved": true,
         "balanced_after": true
       },
       {
         "covariate": "index_calendar_year",
-        "smd_before": 0.02160073814965868,
-        "smd_after": 0.0110262118274288,
-        "abs_smd_before": 0.02160073814965868,
-        "abs_smd_after": 0.0110262118274288,
+        "smd_before": 0.021891427401552147,
+        "smd_after": 0.015075750237144617,
+        "abs_smd_before": 0.021891427401552147,
+        "abs_smd_after": 0.015075750237144617,
         "improved": true,
         "balanced_after": true
       }
     ],
-    "max_abs_smd_after": 0.06963750818599135,
+    "max_abs_smd_after": 0.08175256811726178,
     "balanced": true
   },
   "negative_control": {
     "covariate": "diag_events_before_cov_window",
     "treated_mean": 23.59239605807919,
-    "matched_control_mean": 7.605691293953,
-    "ratio": 3.101939737790386,
-    "smd_after": 0.23373821016682483,
+    "matched_control_mean": 7.571986704764126,
+    "ratio": 3.115747158303299,
+    "smd_after": 0.24795845807161096,
     "balanced": false
   },
   "e_values": {
-    "rate_ratio_matched": 2.789452414718167,
-    "e_value_point": 5.0236395956094295,
-    "e_value_ci_bound": 4.421803941412414,
+    "matched_treated_mean": 152.64260306723423,
+    "matched_control_mean": 53.54965304099365,
+    "ci_bound_source": "pre-registered bootstrap lower bound",
+    "rate_ratio_matched": 2.8504872468619427,
+    "e_value_point": 5.147178409744021,
+    "e_value_ci_bound": 4.624357175391362,
     "covariate_benchmark": {
       "per_covariate": {
         "pre_event_count": {
@@ -161,9 +170,9 @@
           "e_value_equivalent": 1.5941174946187306
         },
         "index_calendar_year": {
-          "smd": 0.02160073814965868,
-          "approx_rr": 1.0198511361724274,
-          "e_value_equivalent": 1.1621367776819054
+          "smd": 0.021891427401552147,
+          "approx_rr": 1.02012095024251,
+          "e_value_equivalent": 1.163389240108661
         }
       },
       "strongest_covariate": "pre_event_count",
@@ -172,13 +181,13 @@
   },
   "naive_comparison": {
     "naive_att": 109.35505194370863,
-    "pct_removed_by_matching": 9.399721964587238
+    "pct_removed_by_matching": 9.384204693854038
   },
   "sensitivity_grid": {
     "n_specifications": 72,
     "winsorized_range": [
-      90.20023405500292,
-      99.76109531821082
+      90.42524257009703,
+      99.777977606312
     ]
   }
 }

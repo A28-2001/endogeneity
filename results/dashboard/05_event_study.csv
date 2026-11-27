@@ -1,8 +1,8 @@
 period,period_label,phase,beta,ci_low,ci_high,zero_line,pretrend_p_value,parallel_trends_violated,cohort_year
--4,pre 4,Pre-treatment,-61.707,-66.213,-57.373,0,0.0,True,2016
--3,pre 3,Pre-treatment,-60.816,-65.406,-56.368,0,0.0,True,2016
--2,pre 2,Pre-treatment,-60.499,-65.124,-55.866,0,0.0,True,2016
+-4,pre 4,Pre-treatment,-61.631,-66.416,-57.266,0,0.0,True,2016
+-3,pre 3,Pre-treatment,-60.74,-65.49,-56.562,0,0.0,True,2016
+-2,pre 2,Pre-treatment,-60.424,-65.126,-56.154,0,0.0,True,2016
 -1,reference,Pre-treatment,0.0,0.0,0.0,0,0.0,True,2016
-0,contains index,Post-treatment,56.347,46.366,66.37,0,0.0,True,2016
-1,post 1,Post-treatment,-56.32,-61.002,-51.917,0,0.0,True,2016
-2,post 2,Post-treatment,-58.676,-63.077,-54.285,0,0.0,True,2016
+0,contains index,Post-treatment,56.308,46.651,65.407,0,0.0,True,2016
+1,post 1,Post-treatment,-56.247,-61.027,-52.224,0,0.0,True,2016
+2,post 2,Post-treatment,-58.602,-63.322,-54.639,0,0.0,True,2016

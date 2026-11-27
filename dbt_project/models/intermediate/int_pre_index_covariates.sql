@@ -125,7 +125,11 @@ select
     -- plausibly predicts the outcome too, since platform activity and catalogue
     -- size changed. The study period restriction removes most of this, but
     -- residual variation remains within the retained decade (31-38%).
-    extract(year from to_timestamp(i.index_ts / 1000))::int as index_calendar_year,
+    -- epoch_ms() gives a plain UTC timestamp. to_timestamp() gave a time-zone-aware
+    -- one, so the year came from the MACHINE's zone: an index in the first hours
+    -- of 1 January UTC landed in the previous year on a US laptop, and the table
+    -- changed when the laptop changed zones (found 2026-11-26).
+    extract(year from epoch_ms(i.index_ts))::int as index_calendar_year,
 
     -- NEGATIVE CONTROL COVARIATE. Activity strictly BEFORE the covariate window
     -- opens, i.e. more than pre_days before the index date. Entirely

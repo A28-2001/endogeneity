@@ -165,7 +165,7 @@ def fig_bias(summary: pd.DataFrame) -> Path:
     ax.legend(frameon=False, loc="lower right", fontsize=10,
               bbox_to_anchor=(1.0, 0.02))
     tidy(ax, "absolute bias  (planted effect = 0.30, or 0.05 / 0.00 where stated)",
-         "Matching works — until the confounder is hidden",
+         "Matching works, until the confounder is hidden",
          "Lower is better. 500 replicates per condition.")
     fig.tight_layout()
     out = FIG_DIR / "bias_naive_vs_matched.png"

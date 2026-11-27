@@ -26,6 +26,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 README = REPO_ROOT / "README.md"
+LIMITATIONS = REPO_ROOT / "LIMITATIONS.md"
 RESULTS = REPO_ROOT / "results"
 
 
@@ -50,17 +51,44 @@ def claims() -> list[tuple[str, str]]:
     return [
         ("naive estimate", f"{n['estimate']:.2f}"),
         ("matched ATT", f"{m['primary']['att']:.2f}"),
+        ("bootstrap CI low", f"{m['primary']['ci_low_bootstrap']:.2f}"),
+        ("bootstrap CI high", f"{m['primary']['ci_high_bootstrap']:.2f}"),
+        ("cluster-robust CI low", f"{m['primary']['ci_low_cluster_robust']:.2f}"),
+        ("cluster-robust CI high", f"{m['primary']['ci_high_cluster_robust']:.2f}"),
         ("pct treated trimmed", f"{m['common_support']['pct_treated_trimmed']:.2f}"),
         ("max SMD after matching", f"{m['balance']['max_abs_smd_after']:.4f}"),
         ("negative control SMD", f"{m['negative_control']['smd_after']:.3f}"),
         ("E-value, point", f"{m['e_values']['e_value_point']:.2f}"),
         ("E-value, CI bound", f"{m['e_values']['e_value_ci_bound']:.2f}"),
         ("placebo estimate", f"{p['placebo']['att']:.2f}"),
+        ("placebo verdict", p["verdict"]),
         ("DiD pre-trend chi2", f"{d['parallel_trends']['chi2']:.2f}"),
         ("DiD cohort year", str(d["cohort_year"])),
         ("structural range low", f"{s['att_range'][0]:.2f}"),
         ("structural range high", f"{s['att_range'][1]:.2f}"),
     ]
+
+
+def limitations_claims() -> list[tuple[str, str]]:
+    """The numbers LIMITATIONS.md leans on; it drifted unpinned until 2026-11-26."""
+    m = load("matched_estimate.json")
+    p = load("placebo_test.json")
+    return [
+        ("matched ATT", f"{m['primary']['att']:.2f}"),
+        ("bootstrap CI low", f"{m['primary']['ci_low_bootstrap']:.2f}"),
+        ("cluster-robust CI low", f"{m['primary']['ci_low_cluster_robust']:.2f}"),
+        ("negative control SMD", f"{m['negative_control']['smd_after']:.3f}"),
+        ("E-value, point", f"{m['e_values']['e_value_point']:.2f}"),
+        ("placebo estimate", f"{p['placebo']['att']:.2f}"),
+        ("placebo verdict", p["verdict"]),
+    ]
+
+
+@pytest.mark.parametrize("label,value", limitations_claims(),
+                         ids=[c[0] for c in limitations_claims()])
+def test_limitations_quotes_the_current_value(label: str, value: str):
+    assert value in LIMITATIONS.read_text(), (
+        f"LIMITATIONS.md does not contain {value!r} for '{label}'. Update both.")
 
 
 @pytest.mark.parametrize("label,value", claims(), ids=[c[0] for c in claims()])
@@ -82,18 +110,38 @@ def test_readme_does_not_claim_the_did_is_causal():
     assert "not estimable" in text or "not reported as causal" in text
 
 
-def test_readme_records_the_placebo_as_qualified_not_clean():
-    """The placebo clears its numeric threshold but its interval excludes zero.
+def test_placebo_is_not_reported_as_a_pass_or_as_pre_registered():
+    """The placebo clears a 15% tolerance, but its interval excludes zero, its
+    match is unbalanced, and the tolerance was never pre-registered.
 
-    Reporting it as a clean pass would be the single most misleading thing this
-    README could do, so the qualification is pinned.
+    Until 2026-11-26 the README called it a "qualified pass" and LIMITATIONS
+    called the bar "fixed in advance". Both overstated it, so both are pinned.
     """
     p = load("placebo_test.json")
-    assert p["passed"] is True
+    assert p["tolerance_preregistered"] is False
+    assert "placebo" not in (REPO_ROOT / "PREREGISTRATION.md").read_text().split("## 14.")[0].lower()
     lo, hi = p["placebo"]["ci_low"], p["placebo"]["ci_high"]
-    assert not (lo <= 0 <= hi), "placebo CI now contains zero; update the README"
-    text = README.read_text().lower()
-    assert "qualified" in text
+    if p["verdict"] != "PASS":
+        assert "qualified pass" not in README.read_text().lower()
+        assert "not pre-registered" in LIMITATIONS.read_text()
+    if not (lo <= 0 <= hi):
+        assert p["verdict"] != "PASS"
+
+
+def test_dashboard_verdicts_are_computed_from_results():
+    """The export used to type verdicts in by hand; a flipped result would not
+    have flipped the dashboard. Now each verdict must follow from the JSON."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "export_dashboard_data", REPO_ROOT / "scripts" / "export_dashboard_data.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    diag = mod.page_diagnostics().set_index("diagnostic")["verdict"]
+    m, p, d = load("matched_estimate.json"), load("placebo_test.json"), load("did_results.json")
+    assert diag["Covariate balance"] == ("PASS" if m["balance"]["balanced"] else "FAIL")
+    assert diag["Negative control"] == ("PASS" if m["negative_control"]["balanced"] else "FAIL")
+    assert diag["Placebo test"] == p["verdict"]
+    assert diag["Parallel trends"] == ("FAIL" if d["parallel_trends"]["violated"] else "PASS")
 
 
 def test_no_orphaned_precision_in_headline_numbers():
@@ -114,6 +162,11 @@ def test_no_orphaned_precision_in_headline_numbers():
     legitimate |= {f"{v:.2f}" for v in s["att_range"]}
     legitimate |= {f"{spec['att']:.2f}" for spec in s["specifications"]}
     legitimate |= {f"{spec['ci_high']:.1f}" for spec in s["specifications"]}
+    # Superseded values that the README quotes deliberately, as history, in its
+    # "Corrections (2026-11-26 audit)" section. Listed by hand so that adding one
+    # is a visible decision.
+    historical = {"99.08"}
+    legitimate |= historical
 
     text = README.read_text()
     found = set(re.findall(r"\b99\.\d{2}\b", text))
@@ -122,3 +175,18 @@ def test_no_orphaned_precision_in_headline_numbers():
         f"README contains 99.xx values that match no current result: {wrong}. "
         f"Current legitimate values: {sorted(legitimate)}"
     )
+
+
+def test_ninety_second_story_quotes_current_figures():
+    """docs/90_SECOND_STORY.md says its exact figures are pinned. These are they."""
+    story = (REPO_ROOT / "docs" / "90_SECOND_STORY.md").read_text()
+    m, d = load("matched_estimate.json"), load("did_results.json")
+    assert f"{m['primary']['att']:.2f}" in story
+    assert f"{d['parallel_trends']['chi2']:.2f}" in story
+
+
+def test_no_em_dashes_in_published_prose():
+    """House style for this portfolio. PREREGISTRATION.md is exempt: its registered
+    text is frozen, and editing it would break the point of registering it."""
+    for name in ("README.md", "LIMITATIONS.md", "docs/90_SECOND_STORY.md", "LICENSE"):
+        assert "—" not in (REPO_ROOT / name).read_text(), name

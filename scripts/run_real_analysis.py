@@ -32,7 +32,7 @@ from endogeneity.balance import balance_table, love_plot, propensity_overlap_plo
 from endogeneity.config import load_study_config  # noqa: E402
 from endogeneity.estimands import WINSOR_QUANTILE, apply_cap, winsorize_cap  # noqa: E402
 from endogeneity.propensity import (  # noqa: E402
-    common_support_mask, fit_propensity, match_att,
+    common_support_mask, fit_propensity, match_att, standardised_mean_differences,
 )
 from endogeneity.sensitivity import (  # noqa: E402
     benchmark_covariate_associations, e_value, e_value_ci_bound,
@@ -58,20 +58,28 @@ def load_analysis_table() -> pd.DataFrame:
 
 def bootstrap_matched_att(x, t, y, names, n_resamples: int, seed: int,
                           **match_kw) -> tuple[float, float, np.ndarray]:
-    """Resample TREATED units and repeat the full match inside each resample.
+    """Resample TREATED units, keep the control pool fixed, re-run the full match.
 
-    This is what PREREGISTRATION section 5 specifies, and it is the expensive but
-    correct version: re-running the match captures the uncertainty in WHICH
-    controls get chosen, which a bootstrap over already-formed pairs silently
-    treats as fixed.
+    This is the procedure PREREGISTRATION section 5 registers: "resampling
+    treated units and repeating the full match within each resample".
+    Re-running the match captures the uncertainty in WHICH controls get chosen,
+    which a bootstrap over already-formed pairs silently treats as fixed.
+
+    Until 2026-11-26 this function also resampled the controls, which is not
+    what was registered. Section 14 records the change and the old interval.
+
+    Two caveats travel with this interval. Holding the control pool fixed leaves
+    control-sampling variability out. And the bootstrap is not a valid method
+    for nearest-neighbour matching in theory (Abadie and Imbens 2008), so the
+    cluster-robust interval, the one the simulation actually checked, is
+    reported beside it everywhere.
     """
     rng = np.random.default_rng(seed)
     idx_t = np.flatnonzero(t == 1)
     idx_c = np.flatnonzero(t == 0)
     reps = np.full(n_resamples, np.nan)
     for b in range(n_resamples):
-        pick = np.concatenate((rng.choice(idx_t, idx_t.size, replace=True),
-                               rng.choice(idx_c, idx_c.size, replace=True)))
+        pick = np.concatenate((rng.choice(idx_t, idx_t.size, replace=True), idx_c))
         try:
             reps[b] = match_att(x[pick], t[pick], y[pick], names, **match_kw).att
         except Exception:
@@ -109,6 +117,7 @@ def main() -> int:
     # ------------------------------------------------- primary specification
     t0 = time.time()
     m = match_att(x, t, y, covariate_names=names)
+    primary_seconds = time.time() - t0
     print(f"\n  PRIMARY: 1:1 NN, with replacement, caliper 0.2 SD of logit(PS), "
           f"logistic PS  [{time.time() - t0:.1f}s]")
 
@@ -142,22 +151,16 @@ def main() -> int:
     # set. If the arms are genuinely comparable after matching, this should be
     # balanced too. If it is not, the balance table above is reassuring about
     # the wrong thing: it can only certify the covariates it was given.
+    #
+    # Read from m.weights, i.e. the exact pairs the estimate came from, and on
+    # the same SMD scale as the balance table (pre-match pooled SD). Until
+    # 2026-11-26 this block re-derived the matches inline, with a different tie
+    # order, and divided by the matched-sample SD; section 14 has the old value.
     nc = df["diag_events_before_cov_window"].to_numpy(float)
-    keep_idx = np.flatnonzero(keep)
-    nc_k, ps_k, t_k = nc[keep], ps[keep], t[keep]
-    from endogeneity.propensity import logit as _logit
-    lps_k = _logit(ps_k)
-    cal = 0.2 * float(np.std(lps_k))
-    ti_k = np.flatnonzero(t_k == 1); ci_k = np.flatnonzero(t_k == 0)
-    cs = lps_k[ci_k]; order_c = np.argsort(cs)
-    ss, sc = cs[order_c], ci_k[order_c]
-    pos = np.clip(np.searchsorted(ss, lps_k[ti_k]), 1, ss.size - 1)
-    dl = np.abs(ss[pos - 1] - lps_k[ti_k]); dr = np.abs(ss[pos] - lps_k[ti_k])
-    bestc = np.where(dl <= dr, pos - 1, pos); okc = np.minimum(dl, dr) <= cal
-    mt_i, mc_i = ti_k[okc], sc[bestc[okc]]
-    nc_t, nc_c = nc_k[mt_i].mean(), nc_k[mc_i].mean()
-    nc_sd = np.sqrt((nc_k[mt_i].var(ddof=1) + nc_k[mc_i].var(ddof=1)) / 2)
-    nc_smd = float((nc_t - nc_c) / nc_sd) if nc_sd else 0.0
+    w = m.weights
+    nc_t = float(np.average(nc[t == 1], weights=w[t == 1]))
+    nc_c = float(np.average(nc[t == 0], weights=w[t == 0]))
+    nc_smd = standardised_mean_differences(nc[:, None], t, ["nc"], weights=w)["nc"]
     print(f"\n  NEGATIVE CONTROL (pre-treatment activity NOT matched on)")
     print(f"    treated {nc_t:.1f}   matched control {nc_c:.1f}   "
           f"ratio {nc_t / nc_c if nc_c else float('nan'):.2f}   SMD {nc_smd:.3f}")
@@ -170,8 +173,10 @@ def main() -> int:
               f"{cfg['design']['post_days']}d outcome")
 
     # ------------------------------------------------------ bootstrap interval
-    print(f"\n  BOOTSTRAP {args.bootstrap:,} resamples, re-matching inside each "
-          f"(~{args.bootstrap * 1.6 / 60:.0f} min) ...", flush=True)
+    # estimate from the primary match just timed, not a constant that goes stale
+    print(f"\n  BOOTSTRAP {args.bootstrap:,} resamples (treated units, controls fixed), "
+          f"re-matching inside each (~{args.bootstrap * primary_seconds / 60:.0f} min) ...",
+          flush=True)
     t0 = time.time()
     b_lo, b_hi, reps = bootstrap_matched_att(x, t, y, names, args.bootstrap, seed)
     n_ok = int(np.isfinite(reps).sum())
@@ -179,10 +184,12 @@ def main() -> int:
           f"resamples succeeded")
 
     # ---------------------------------------------------------------- E-values
-    matched_treated_mean = float(y[t == 1].mean())
-    rate_ratio = float(np.mean(y[t == 1]) / np.mean(y[t == 0]))
-    # ratio on the MATCHED sample: ATT relative to the matched control mean
-    matched_control_mean = matched_treated_mean - m.att
+    # Ratio on the MATCHED sample: the matched treated mean over the weighted
+    # matched control mean. (Until 2026-11-26 the numerator was the mean over ALL
+    # treated, including the 168 that were trimmed or found no match.)
+    matched_treated_mean = float(np.average(y[t == 1], weights=w[t == 1]))
+    matched_control_mean = float(np.average(y[t == 0], weights=w[t == 0]))
+    assert abs((matched_treated_mean - matched_control_mean) - m.att) < 1e-8
     rr_matched = matched_treated_mean / matched_control_mean if matched_control_mean else float("nan")
     rr_lo = matched_treated_mean / (matched_treated_mean - b_lo) if (matched_treated_mean - b_lo) else float("nan")
     rr_hi = matched_treated_mean / (matched_treated_mean - b_hi) if (matched_treated_mean - b_hi) else float("nan")
@@ -199,7 +206,12 @@ def main() -> int:
                          if e["estimand"] == "winsorized_mean_difference")
     print(f"  naive (winsorized mean difference)  {naive_primary['estimate']:>9.2f}  "
           f"[{naive_primary['ci_low']:.2f}, {naive_primary['ci_high']:.2f}]")
-    print(f"  MATCHED (primary specification)     {m.att:>9.2f}  [{b_lo:.2f}, {b_hi:.2f}]")
+    print(f"  MATCHED (primary specification)     {m.att:>9.2f}  [{b_lo:.2f}, {b_hi:.2f}]"
+          f"  pre-registered bootstrap")
+    print(f"  {'':36}{'':>9}  [{m.ci_low:.2f}, {m.ci_high:.2f}]"
+          f"  cluster-robust (the one the simulation checked)")
+    print(f"  bootstrap replicates: mean {np.nanmean(reps):.2f}, "
+          f"{100 * np.mean(reps[np.isfinite(reps)] < m.att):.0f}% fall below the point estimate")
     reduction = 100.0 * (1 - m.att / naive_primary["estimate"])
     print(f"  matching removes {reduction:.1f}% of the naive estimate")
     print(f"\n  matched rate ratio {rr_matched:.3f}")
@@ -219,7 +231,13 @@ def main() -> int:
             "att": m.att, "se_cluster_robust": m.se,
             "se_naive_pair": m.se_naive_pair,
             "ci_low_bootstrap": b_lo, "ci_high_bootstrap": b_hi,
+            "bootstrap_scheme": "treated units resampled, control pool fixed "
+                                "(PREREGISTRATION section 5)",
             "bootstrap_resamples": args.bootstrap, "bootstrap_succeeded": n_ok,
+            "bootstrap_mean": float(np.nanmean(reps)),
+            "bootstrap_sd": float(np.nanstd(reps, ddof=1)),
+            "bootstrap_share_below_point": float(np.mean(reps[np.isfinite(reps)] < m.att)),
+            "ci_low_cluster_robust": m.ci_low, "ci_high_cluster_robust": m.ci_high,
             "n_treated_matched": m.n_treated_matched,
             "n_treated_total": m.n_treated_total,
             "n_control_used": m.n_control_used,
@@ -239,7 +257,10 @@ def main() -> int:
             "ratio": float(nc_t / nc_c) if nc_c else None, "smd_after": nc_smd,
             "balanced": bool(abs(nc_smd) < 0.1),
         },
-        "e_values": {"rate_ratio_matched": rr_matched, "e_value_point": ev_point,
+        "e_values": {"matched_treated_mean": matched_treated_mean,
+                     "matched_control_mean": matched_control_mean,
+                     "ci_bound_source": "pre-registered bootstrap lower bound",
+                     "rate_ratio_matched": rr_matched, "e_value_point": ev_point,
                      "e_value_ci_bound": ev_bound,
                      "covariate_benchmark": bench},
         "naive_comparison": {"naive_att": naive_primary["estimate"],

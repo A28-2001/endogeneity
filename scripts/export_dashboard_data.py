@@ -81,7 +81,9 @@ def page_headline() -> pd.DataFrame:
             "estimate": round(crude["estimate"], 2),
             "ci_low": round(crude["ci_low"], 2),
             "ci_high": round(crude["ci_high"], 2),
-            "is_causal_claim": "No — carries immortal time bias",
+            "ci_method": "bootstrap",
+            "alt_ci_low": None, "alt_ci_high": None, "alt_ci_method": None,
+            "is_causal_claim": "No: the outcome window starts at signup, not adoption",
         },
         {
             "sort_order": 2,
@@ -90,7 +92,9 @@ def page_headline() -> pd.DataFrame:
             "estimate": round(naive["estimate"], 2),
             "ci_low": round(naive["ci_low"], 2),
             "ci_high": round(naive["ci_high"], 2),
-            "is_causal_claim": "No — this is the benchmark, knowingly confounded",
+            "ci_method": "bootstrap",
+            "alt_ci_low": None, "alt_ci_high": None, "alt_ci_method": None,
+            "is_causal_claim": "No: the benchmark, knowingly confounded",
         },
         {
             "sort_order": 3,
@@ -99,7 +103,13 @@ def page_headline() -> pd.DataFrame:
             "estimate": round(m["primary"]["att"], 2),
             "ci_low": round(m["primary"]["ci_low_bootstrap"], 2),
             "ci_high": round(m["primary"]["ci_high_bootstrap"], 2),
-            "is_causal_claim": "No — an upper bound; diagnostics show residual confounding",
+            "ci_method": "pre-registered bootstrap",
+            # the interval the simulation actually checked; shown beside the
+            # registered one, never instead of it
+            "alt_ci_low": round(m["primary"]["ci_low_cluster_robust"], 2),
+            "alt_ci_high": round(m["primary"]["ci_high_cluster_robust"], 2),
+            "alt_ci_method": "cluster-robust",
+            "is_causal_claim": "No: an upper bound; diagnostics show residual confounding",
         },
     ]
     return pd.DataFrame(rows)
@@ -126,7 +136,11 @@ def page_simulation() -> pd.DataFrame:
 
 # --------------------------------------------------------------- page 3
 def page_diagnostics() -> pd.DataFrame:
-    """The three alarms, as one row each with a plain-language verdict.
+    """Five checks, one row each, with a verdict COMPUTED from the results.
+
+    Until 2026-11-26 the verdict strings were typed in by hand, which meant a
+    re-run that flipped a result would have left the dashboard saying the old
+    thing. Now every verdict is derived from the same JSON the README pins.
 
     This is the page that makes the dashboard a causal-study dashboard rather
     than a metrics dashboard: it answers "should you believe the headline",
@@ -136,6 +150,9 @@ def page_diagnostics() -> pd.DataFrame:
     p = load("placebo_test.json")
     d = load("did_results.json")
     nc = m["negative_control"]
+    pt = d["parallel_trends"]
+    pct_trim = m["common_support"]["pct_treated_trimmed"]
+    p_text = "p < 0.00001" if pt["p_value"] < 1e-5 else f"p = {pt['p_value']:.3g}"
 
     rows = [
         {
@@ -150,37 +167,37 @@ def page_diagnostics() -> pd.DataFrame:
             "sort_order": 2,
             "diagnostic": "Common support",
             "what_it_checks": "Does every treated unit have a comparable control?",
-            "result": f"{m['common_support']['pct_treated_trimmed']:.2f}% of treated trimmed",
-            "threshold": "< 15%",
-            "verdict": "PASS",
+            "result": f"{pct_trim:.2f}% of treated trimmed",
+            "threshold": "< 15% (pre-registered)",
+            "verdict": "PASS" if pct_trim < 15 else "WARN",
         },
         {
             "sort_order": 3,
             "diagnostic": "Negative control",
-            "what_it_checks": "A pre-treatment variable NOT matched on — is it balanced too?",
+            "what_it_checks": "A pre-treatment variable NOT matched on: is it balanced too?",
             "result": f"SMD {nc['smd_after']:.3f} "
                       f"({nc['treated_mean']:.1f} vs {nc['matched_control_mean']:.1f}, "
                       f"{nc['ratio']:.2f}x)",
             "threshold": "< 0.10",
-            "verdict": "FAIL",
+            "verdict": "PASS" if nc["balanced"] else "FAIL",
         },
         {
             "sort_order": 4,
             "diagnostic": "Placebo test",
-            "what_it_checks": "Fake index date before adoption — effect should be zero",
+            "what_it_checks": "Fake index date before adoption: effect should be zero",
             "result": f"{p['placebo']['att']:.2f} "
                       f"[{p['placebo']['ci_low']:.2f}, {p['placebo']['ci_high']:.2f}]",
-            "threshold": f"< {p['tolerance_share']:.0%} of the real estimate",
-            "verdict": "QUALIFIED PASS",
+            "threshold": (f"< {p['tolerance_share']:.0%} of the real estimate, interval "
+                          "includes 0, balanced (the 15% bar is not pre-registered)"),
+            "verdict": p["verdict"],
         },
         {
             "sort_order": 5,
             "diagnostic": "Parallel trends",
             "what_it_checks": "Do the arms move together before treatment?",
-            "result": f"chi2({d['parallel_trends']['df']}) = "
-                      f"{d['parallel_trends']['chi2']:.2f}, p < 0.00001",
-            "threshold": "p > 0.05",
-            "verdict": "FAIL",
+            "result": f"chi2({pt['df']}) = {pt['chi2']:.2f}, {p_text}",
+            "threshold": "p > 0.05 (pre-registered)",
+            "verdict": "FAIL" if pt["violated"] else "PASS",
         },
     ]
     return pd.DataFrame(rows)
@@ -219,7 +236,7 @@ def page_sensitivity() -> pd.DataFrame:
     g["outcome_scale"] = g.outcome.map({
         "winsorized": "ratings (winsorized)",
         "raw": "ratings (raw)",
-        "log1p": "log(1 + ratings) — NOT comparable",
+        "log1p": "log(1 + ratings), NOT comparable",
     })
     g["comparable_to_primary"] = g.outcome != "log1p"
     # g["replace"], not g.replace -- attribute access resolves to DataFrame.replace(),

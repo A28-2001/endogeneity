@@ -55,7 +55,11 @@ select
     g.k,
     g.index_ts,
     coalesce(c.n_events, 0) as n_events,
-    extract(year from to_timestamp(g.index_ts / 1000))::int as index_calendar_year,
+    -- epoch_ms() gives a plain UTC timestamp. to_timestamp() gave a time-zone-aware
+    -- one, so the year came from the MACHINE's zone: an index in the first hours
+    -- of 1 January UTC landed in the previous year on a US laptop, and the table
+    -- changed when the laptop changed zones (found 2026-11-26).
+    extract(year from epoch_ms(g.index_ts))::int as index_calendar_year,
     (   g.index_ts - (4::bigint * {{ period_ms }}) >= b.global_min_ts
     and g.index_ts + (3::bigint * {{ period_ms }}) <= b.global_max_ts
     ) as window_fully_observable

@@ -14,7 +14,7 @@ event exceeds `gap_minutes` (default 30). A gap of exactly 30 minutes stays in
 the same session.
 
 Keys: `session_idx` is 1-based and restarts per user, so the session key is the
-composite **(user_id, session_idx)**. There is no global session id on purpose —
+composite **(user_id, session_idx)**. There is no global session id on purpose:
 a single opaque id invites accidental cross-user grouping.
 """
 

@@ -1,4 +1,4 @@
-sort_order,estimator,description,estimate,ci_low,ci_high,is_causal_claim
-1,1. Crude,"Ever-adopted vs never, measured from account creation",176.86,172.96,180.84,No — carries immortal time bias
-2,2. Naive,"Correct index dates, no adjustment for selection",109.36,106.1,112.61,"No — this is the benchmark, knowingly confounded"
-3,3. Matched,Pre-registered propensity matching,99.08,92.49,101.16,No — an upper bound; diagnostics show residual confounding
+sort_order,estimator,description,estimate,ci_low,ci_high,ci_method,alt_ci_low,alt_ci_high,alt_ci_method,is_causal_claim
+1,1. Crude,"Ever-adopted vs never, measured from account creation",176.86,172.96,180.84,bootstrap,,,,"No: the outcome window starts at signup, not adoption"
+2,2. Naive,"Correct index dates, no adjustment for selection",109.36,106.1,112.61,bootstrap,,,,"No: the benchmark, knowingly confounded"
+3,3. Matched,Pre-registered propensity matching,99.09,93.76,100.88,pre-registered bootstrap,95.13,103.06,cluster-robust,No: an upper bound; diagnostics show residual confounding

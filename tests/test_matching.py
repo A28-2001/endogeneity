@@ -163,3 +163,62 @@ def test_result_reports_totals_consistently():
     r = match_att(d.x, d.treat, d.outcome)
     assert r.n_treated_matched <= r.n_treated_total
     assert r.ci_low < r.att < r.ci_high
+
+
+# ---- added 2026-11-26: the match weights are the single source of the pairs ----
+
+@pytest.mark.parametrize("ratio,replace", [(1, True), (3, True), (2, False)])
+def test_match_weights_reproduce_the_att_exactly(ratio, replace):
+    """Diagnostics (negative control, E-value) read the pairs from m.weights.
+
+    That is only safe if the weights describe the SAME pairs the estimate came
+    from, in every matching mode the sensitivity grid uses.
+    """
+    d = sim()
+    m = match_att(d.x, d.treat, d.outcome, ratio=ratio, replace=replace)
+    w, t, y = m.weights, d.treat, d.outcome
+    att_w = np.average(y[t == 1], weights=w[t == 1]) - np.average(y[t == 0], weights=w[t == 0])
+    assert att_w == pytest.approx(m.att, abs=1e-10)
+    assert w[t == 1].sum() == pytest.approx(m.n_treated_matched)
+    # each matched treated unit hands out exactly one unit of control weight
+    assert w[t == 0].sum() == pytest.approx(m.n_treated_matched)
+    assert int(((t == 0) & (w > 0)).sum()) == m.n_control_used
+
+
+def test_after_smd_uses_the_pre_match_denominator():
+    """Before and after SMDs must share one denominator, or they are incomparable.
+
+    Until 2026-11-26 the after table divided by the matched-sample SD.
+    """
+    d = sim()
+    m = match_att(d.x, d.treat, d.outcome, covariate_names=["x1", "x2", "x3"])
+    t, w = d.treat, m.weights
+    for j, name in enumerate(["x1", "x2", "x3"]):
+        col = d.x[:, j]
+        pooled_pre = np.sqrt((col[t == 1].var(ddof=1) + col[t == 0].var(ddof=1)) / 2)
+        diff = np.average(col[t == 1], weights=w[t == 1]) - np.average(col[t == 0], weights=w[t == 0])
+        assert m.smd_after[name] == pytest.approx(diff / pooled_pre, abs=1e-12)
+
+
+def test_exact_ties_go_to_the_lowest_row_among_tied_controls():
+    """Identical covariate rows give identical scores, and nearest-neighbour
+    matching is not unique under ties. The pick must follow row order (a stable
+    sort), not whatever order an unstable sort leaves ties in, which numpy does
+    not specify and which can differ between builds.
+
+    Integer covariates on a 4x4 grid: every treated unit has controls with its
+    exact score, so every pick in a cell must be that cell's lowest-row control.
+    """
+    rng = np.random.default_rng(3)
+    n = 4000
+    x = rng.integers(0, 4, size=(n, 2)).astype(float)
+    t = (rng.random(n) < 1 / (1 + np.exp(-(x[:, 0] - 1.5) * 0.8))).astype(int)
+    y = x[:, 0] + rng.normal(size=n)
+    m = match_att(x, t, y, trim_to_common_support=False)
+    for cell in {tuple(r) for r in x}:
+        in_cell = np.all(x == cell, axis=1)
+        ctrl_rows = np.flatnonzero(in_cell & (t == 0))
+        if not (in_cell & (t == 1)).any() or ctrl_rows.size == 0:
+            continue
+        used = ctrl_rows[m.weights[ctrl_rows] > 0]
+        assert used.tolist() == [ctrl_rows.min()], (cell, used[:5])

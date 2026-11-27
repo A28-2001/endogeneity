@@ -326,3 +326,60 @@ little across them: range [95.19, 99.12], spread 3.93. Worth stating plainly,
 because Phase 1 called the control index rule the largest researcher degree of
 freedom in the applied half — that was true of its effect on the COVARIATES, and
 is not true of its effect on the final estimate, which shifts by 2.4.
+
+**2026-11-26: audit corrections.** An audit four months after publication re-checked
+every number and claim against the code and the data. Nothing in the registered plan
+above changes. These are corrections to how the plan was implemented and reported,
+each with its effect on the results.
+
+1. **Bootstrap brought into line with §5.** §5 registers "resampling treated units and
+   repeating the full match within each resample". The Phase 4 code resampled the
+   controls as well, while its docstring said it did not. The registered scheme now
+   runs. Interval: [92.49, 101.16] before, [93.76, 100.88] now. In both, the
+   replicates centre below the point estimate (82% fall below it now), so the
+   percentile interval is lopsided, and the standard bootstrap has no validity guarantee
+   for nearest-neighbour matching (Abadie and Imbens, 2008). The cluster-robust interval,
+   [95.13, 103.06], which is the one the simulation evaluated, is now reported beside
+   the registered interval everywhere. It is an addition, not a replacement: the
+   registered interval stays primary.
+2. **Time-zone dependence removed.** `index_calendar_year` was computed from a
+   zone-aware timestamp, so DuckDB took the calendar year from the operating system's
+   zone. 55 analysis users have a different index year under US Eastern time
+   than under UTC, and 62 under US Central. The August build (commit
+   timestamps are UTC−4) and a November rebuild (US Central) therefore produced
+   different tables from the same data, with no code change. The year is now computed in
+   UTC and the dbt session is pinned to UTC.
+3. **Deterministic tie-breaking.** Control scores were sorted with numpy's default sort,
+   which leaves the order of exact ties unspecified. A stable sort now orders ties by
+   row position. On a fixed table this moved the estimate by under 0.03.
+4. **One SMD denominator.** The after-matching balance table divided by the matched
+   sample's unweighted SD, while the before table used the full pre-match pooled SD.
+   Both now use the pre-match pooled SD, and control weights under 1:k matching are 1/k
+   per use. Worst covariate |SMD| after matching: 0.0696 before, 0.0818 now (still
+   balanced). In the grid, 66 of 72 specifications balance (72 before); the six
+   that miss are the 1:3 logistic specifications at calipers 0.2 and 0.5, at max |SMD|
+   0.101 and 0.104.
+5. **Negative control on the primary's exact pairs.** It had re-derived the matches
+   inline, with a different tie order, and divided by a third SD. It now reads the
+   primary match's weights. SMD 0.234 before, 0.248 now (still imbalanced). The
+   structural sensitivity run had reported only unmatched arm means for the negative
+   control; it now reports matched means and the SMD.
+6. **E-value on the matched sample.** The numerator was the mean over all treated
+   units, including the 168 that were trimmed or found no match. It is
+   now the matched treated mean. E-values 5.02 and 4.42 before, 5.15 and
+   4.62 now.
+7. **Placebo tolerance labelled honestly.** The 15% tolerance in `run_placebo_test.py`
+   is not in this document; it was added in the same commit that first reported the
+   placebo result, and LIMITATIONS.md had described it as fixed in advance. The verdict
+   is now computed (PASS needs the tolerance, an interval that includes zero, and a
+   balanced match) and is WARN.
+8. **Exploratory checks added, not registered.** `scripts/run_exploratory_checks.py`
+   tests two README claims: the noisy-proxy failure signature, and propensity-model
+   misspecification when two confounders interact. Both are labelled exploratory
+   wherever they appear and change no registered result.
+
+Net effect on the primary estimate: 99.08 before, 99.09 now. The event-study
+pre-trend statistic moved from 710.77 to 760.37 on the slightly changed 2016 cohort; it
+is sensitive to the cluster-bootstrap draw, and the pre-registered verdict (violated,
+p < 0.00001) did not change. The 2026-08-01 entry above quotes the structural range as
+[95.19, 99.12]; that was correct for its date and is superseded by [95.29, 99.09].

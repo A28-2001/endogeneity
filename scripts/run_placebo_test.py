@@ -45,7 +45,11 @@ DB_PATH = REPO_ROOT / "data" / "endogeneity.duckdb"
 RESULTS_DIR = REPO_ROOT / "results"
 
 # Near-zero threshold for the placebo estimate, as a share of the real matched
-# estimate. Fixed here rather than eyeballed after the fact.
+# estimate. NOT pre-registered: PREREGISTRATION.md has no placebo rule, and the
+# spec (section 8.7) asks only for "near zero". The constant was added in the
+# same commit that first reported the placebo result, so the history cannot
+# prove it came first. That is why the verdict below asks for more than this
+# one number before it says PASS.
 PLACEBO_TOLERANCE_SHARE = 0.15
 
 
@@ -74,7 +78,7 @@ def matched_att(names: list[str]) -> dict:
     return {
         "n": int(len(df)), "n_treated": int(t.sum()),
         "att": m.att, "se": m.se,
-        "ci_low": m.att - 1.96 * m.se, "ci_high": m.att + 1.96 * m.se,
+        "ci_low": m.ci_low, "ci_high": m.ci_high,
         "n_treated_matched": m.n_treated_matched,
         "pct_treated_trimmed": m.pct_treated_trimmed,
         "max_abs_smd_after": m.max_abs_smd_after, "balanced": m.balanced,
@@ -113,7 +117,16 @@ def main() -> int:
         rebuild(0)
 
     share = abs(placebo["att"]) / abs(real_att) if real_att else float("nan")
-    passed = share <= PLACEBO_TOLERANCE_SHARE
+    within_tolerance = bool(share <= PLACEBO_TOLERANCE_SHARE)
+    ci_excludes_zero = not (placebo["ci_low"] <= 0 <= placebo["ci_high"])
+    # PASS needs all three: small, statistically indistinguishable from zero, and
+    # estimated on a balanced match. WARN = small, but one of the other two fails.
+    if within_tolerance and not ci_excludes_zero and placebo["balanced"]:
+        verdict = "PASS"
+    elif within_tolerance:
+        verdict = "WARN"
+    else:
+        verdict = "FAIL"
 
     print(f"\n  real matched estimate      {real_att:>9.2f}")
     print(f"  PLACEBO estimate           {placebo['att']:>9.2f}  "
@@ -123,8 +136,10 @@ def main() -> int:
     print(f"  balance after matching     max |SMD| {placebo['max_abs_smd_after']:.4f}")
     print(f"\n  placebo is {share:.1%} of the real estimate "
           f"(threshold {PLACEBO_TOLERANCE_SHARE:.0%})")
-    print(f"  VERDICT: {'PASS' if passed else 'FAIL'}")
-    if not passed:
+    print(f"  interval excludes zero     {ci_excludes_zero}")
+    print(f"  balanced                   {placebo['balanced']}")
+    print(f"  VERDICT: {verdict}")
+    if verdict == "FAIL":
         print("  *** The pipeline produces an effect where none can exist. "
               "No real estimate can be trusted until this is explained. ***")
 
@@ -133,13 +148,16 @@ def main() -> int:
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "shift_days": args.shift_days,
         "tolerance_share": PLACEBO_TOLERANCE_SHARE,
+        "tolerance_preregistered": False,
         "real_matched_att": real_att,
         "placebo": placebo,
         "placebo_share_of_real": share,
-        "passed": bool(passed),
+        "within_tolerance": within_tolerance,
+        "ci_excludes_zero": ci_excludes_zero,
+        "verdict": verdict,
     }, indent=2))
     print(f"\n  Written to results/placebo_test.json")
-    return 0 if passed else 1
+    return 1 if verdict == "FAIL" else 0
 
 
 if __name__ == "__main__":
