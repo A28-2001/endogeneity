@@ -35,12 +35,13 @@ where the negative control balances (0.066 with an unconditional control
 index and a 365-day window) is the one where the covariates do not (max |SMD|
 0.1280).
 
-**How to read the headline.** The effect is positive and smaller than the naive
+**How to read the headline.** The matched estimate, 99.09, is smaller than the naive
 109.36. Every diagnostic points the same way (the treated group was more active
-before treatment than its matches), so the matched 99.09 is best read as an
-**upper bound** on the causal effect, not an estimate of it. The placebo shows that
-selection alone produces a positive "effect" in this design; it cannot say how much
-of the 99.09 is selection.
+before treatment than its matches), so it is best read as an **upper bound** on the
+causal effect, not an estimate of it. This data cannot say how far below 99.09 the
+true effect is, or guarantee that it is above zero. The placebo shows that selection
+alone produces a positive "effect" in this design; it cannot say how much of the
+99.09 is selection.
 
 ## 2. The E-value is more reassuring than the situation warrants
 

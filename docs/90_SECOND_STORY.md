@@ -33,9 +33,9 @@ not tell you, and the cheap check that does is a negative control.
 
 ## If they ask a follow-up
 
-**"So what is the real effect?"** Positive, and smaller than 99 ratings. The
-design cannot say how much smaller. Saying that plainly is the result, not a
-failure to get one.
+**"So what is the real effect?"** Most likely smaller than 99 ratings. The design
+cannot say by how much, or guarantee it is above zero. Saying that plainly is the
+result, not a failure to get one.
 
 **"Why not difference-in-differences?"** It was pre-registered as the
 cross-check, with a rule for abandoning it. Pre-treatment trends differed
