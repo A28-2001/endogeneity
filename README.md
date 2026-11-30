@@ -55,8 +55,8 @@ the bias while its balance table still passed in 97% of replicates.
 **3. On real data, matching moved the number by only 9%.**
 Naive: **109.36** [106.10, 112.61] extra ratings. Matched: **99.09**, with a
 pre-registered bootstrap interval of [93.76, 100.88] and a cluster-robust
-interval of [95.13, 103.06]. Three separate diagnostics show selection the
-matching did not remove.
+interval of [95.13, 103.06]. Two diagnostics on the matched design, a negative
+control and a placebo, show selection the matching did not remove.
 
 **4. The real data shows the failure signature the simulation had already shown.**
 In the `noisy_confounder_proxies` condition, matching on noisy measurements of a
@@ -92,9 +92,10 @@ declare victory. That proves a method works on data designed to be fixable by it
 
 So **ten conditions, most of them designed to break the method**: 500 replicates
 each, 10,000 estimates stored individually, registered in
-[`configs/simulation.yaml`](configs/simulation.yaml) and the pre-registration. One
-calibration change and one added condition after the first run are logged in
-[PREREGISTRATION.md §14](PREREGISTRATION.md).
+[`configs/simulation.yaml`](configs/simulation.yaml) and the pre-registration. Three
+changes after registration are logged in [PREREGISTRATION.md §14](PREREGISTRATION.md):
+one calibration change, one added condition, and the size of each simulated dataset
+(registered at 5,000 users, run at 2,000).
 
 | Condition | What it tests |
 |---|---|
@@ -160,6 +161,12 @@ Fixed in [`PREREGISTRATION.md`](PREREGISTRATION.md) and committed to git (`cb281
 With the confounder observed, matching removes **96.4%** of the naive bias
 (1.240 to 0.044) and covers at 0.912. That is the baseline
 everything else is read against.
+
+**At the registered size of 5,000 users the picture is sharper in both directions.**
+Coverage is 0.826 in the baseline, 0.010 with noisy proxies and 0.000
+under moderate hidden confounding, while the balance table passes in 99.8% and
+100% of those last two. Every other simulation number here is for 2,000 users; both
+sizes are in [`results/simulation_registered_size.csv`](results/simulation_registered_size.csv).
 
 The naive estimator fails everywhere: **coverage 0.000 in every single condition**,
 and a false-positive rate of **1.000**. Under a true effect of exactly zero it
@@ -230,13 +237,14 @@ adoption converts to about RR 1.78.
 
 **And the estimate is still not a causal effect.**
 
-Three separate diagnostics disagree with the balance table:
+Two diagnostics on the matched design disagree with the balance table. The third row is
+for the arms **before** matching, and shows how far apart they started:
 
 | Diagnostic | Finding |
 |---|---|
-| **Negative control** | A strictly pre-treatment variable kept *out* of the matching set: treated 23.6 vs matched control 7.6, **3.12×**, SMD **0.248** |
+| **Negative control** | A strictly pre-treatment variable kept *out* of the matching set: treated 23.6 vs matched control 7.6, **3.12×**, SMD **0.248**. Not pre-registered: it was added in the commit that first reported the estimate |
 | **Placebo test** | **11.32** [7.35, 15.28] units of effect on a fake date where the true effect is zero. Verdict **WARN**: small, but the interval excludes zero, the match is not balanced, and the 15% tolerance it is checked against is not pre-registered |
-| **Event study** | Treated users **2.7× to 7.2× as active** as controls in each of the four 30-day periods before treatment |
+| **Event study** (unmatched arms, 2016 cohort) | Treated users **2.7× to 7.2× as active** as controls in each of the four 30-day periods before treatment |
 
 Every covariate the model was *given* is balanced below 0.1. One it was **not** given
 sits at 0.248. **A balance table can only certify what it was handed.**
@@ -264,6 +272,9 @@ structural specification stays below the naive 109.36 and far above zero, so the
 and rough size are stable; the exact value is not. The pre-registered primary sits near the *top* of its
 range (median 94.06), so reporting it alone flatters the result by about
 5.0 points.
+
+**The registered secondary without the cap** is **116.06** [110.66, 121.46] on the same
+pairs (`sensitivity_grid.csv`). The upper-bound reading of 99.09 is for the capped outcome.
 
 ---
 
@@ -324,7 +335,7 @@ engineering. The three that should change how you read the headline:
 
 The honest one-paragraph summary:
 
-> Watching a first documentary is associated with substantially more subsequent
+> Rating a first documentary is associated with substantially more subsequent
 > rating activity. Correcting for observed selection removes about 9% of
 > that association. Diagnostics show meaningful selection remains uncorrected, so the
 > true causal effect is most likely smaller than the corrected estimate, by an amount
@@ -361,6 +372,16 @@ code and data. What changed, in brief (full record in
 
 Net effect on the headline estimate: 99.08 to **99.09**.
 
+### Further corrections (2026-11-30)
+
+- **Simulation size.** Registered at 5,000 users per dataset, run at 2,000, and not logged
+  until now. Both sizes are reported above and in §14.
+- **Event study.** It compares the arms before matching, so it cannot show what matching
+  left behind. It is no longer counted among the diagnostics that do.
+- **Uncapped estimate.** Registered as a secondary and only in the sensitivity grid; now
+  stated beside the primary.
+- **Negative control** is labelled as not pre-registered.
+
 ---
 
 ## Reproducing
@@ -373,6 +394,7 @@ python scripts/download_data.py --dataset movielens   # ~250 MB, no account need
 python scripts/build_events.py --dataset movielens    # raw -> Parquet      ~25s
 python scripts/run_dbt.py build                       # Parquet -> table    ~10s
 python scripts/run_simulation.py                      # 10,000 estimates    ~30s
+python scripts/run_registered_size_check.py           # both dataset sizes  ~40s
 python scripts/run_naive_estimate.py                  # Phase 2             ~10s
 python scripts/run_real_analysis.py                   # Phase 4            ~5 min
 python scripts/run_placebo_test.py                    # placebo            ~2 min
@@ -397,8 +419,8 @@ python scripts/verify_idempotency.py --snapshot   # then re-run the pipeline, th
 python scripts/verify_idempotency.py --compare
 ```
 
-**122 tests** (`pytest`) and 22 dbt tests. Every seed fixed, all time handling in
-UTC; re-running reproduces all 23 tracked artefacts.
+**125 tests** (`pytest`) and 22 dbt tests. Every seed fixed, all time handling in
+UTC; re-running reproduces all 24 tracked artefacts.
 
 ---
 
@@ -491,7 +513,7 @@ endogeneity/           simulate · propensity · balance · sensitivity · did �
 dbt_project/           13 models, 22 tests
 dagster_defs/          assets, checks, schedule, failure alerting
 scripts/               one entry point per phase
-tests/                 122 tests
+tests/                 125 tests
 results/               every estimate, every replicate, figures
 ```
 

@@ -383,3 +383,28 @@ pre-trend statistic moved from 710.77 to 760.37 on the slightly changed 2016 coh
 is sensitive to the cluster-bootstrap draw, and the pre-registered verdict (violated,
 p < 0.00001) did not change. The 2026-08-01 entry above quotes the structural range as
 [95.19, 99.12]; that was correct for its date and is superseded by [95.29, 99.09].
+
+**2026-11-30: one unlogged deviation, and corrections to how results were described.** A
+second critique round found the following. Nothing in the registered plan above changes.
+
+1. **Simulation size, unlogged until today.** `configs/simulation.yaml` was registered
+   (cb281cf, 2026-08-01 17:47) with `n_users_per_replicate: 5000`. Commit 436b086, sixteen
+   minutes later, set it to 2000, and every simulation run since has used 2000. The change was
+   not recorded here, in the README or in LIMITATIONS.
+   `scripts/run_registered_size_check.py` now runs both sizes with the same conditions, seeds
+   and estimator (`results/simulation_registered_size.csv`). Coverage at 2,000 and at the
+   registered 5,000: observed confounding 0.912 and 0.826, noisy proxies 0.150 and 0.010,
+   moderate hidden confounding 0.072 and 0.000. The balance table passes in 95.4% and
+   99.6% of replicates, 94.2% and 99.8%, and 96.2% and 100.0%. A passing balance
+   table protects the estimate even less at the registered size. The baseline that the
+   method is read against is also weaker there.
+2. **The event study is for unmatched arms.** README headline 3, README RQ3 and LIMITATIONS
+   section 1 counted it among three diagnostics of what matching left behind. It compares
+   the arms before matching, so it cannot show that. The text now says two.
+3. **The unwinsorized matched difference**, registered in section 6 as reported alongside the
+   primary, appeared only in the sensitivity grid. It is 116.06 [110.66, 121.46], and is now
+   stated beside the primary. Of the other two registered quantities on the matched sample, the
+   ratio of means appears only on the winsorized outcome, inside the E-value (2.85), and the
+   difference in medians is not reported. Both remain open.
+4. **The negative control was not registered.** It was added in cc97e01, the commit that first
+   reported the matched estimate. README and LIMITATIONS now say so.

@@ -4,9 +4,15 @@ The phase-by-phase record of how this study was built: every decision with its
 reasoning, every diagnostic that was run, and every bug found along the way.
 
 This was the README until Phase 7, when the README became the research report
-that `endogeneity_project_spec.md` §11 specifies. Nothing here is superseded --
-it is the detail a reader wants *after* the report has convinced them to care,
-and the engineering record an interviewer would ask about.
+that `endogeneity_project_spec.md` §11 specifies. It is the detail a reader wants
+*after* the report has convinced them to care, and the engineering record an
+interviewer would ask about.
+
+**Kept as written at the time.** Some numbers and wording below were corrected later, on
+2026-11-26 and 2026-11-30. Where this log and the README differ, the README is current.
+The corrections are listed there and in `PREREGISTRATION.md` §14. One example: the Phase 5
+section counts three diagnostics, but the event study compares the arms before matching,
+so it cannot show what matching left behind.
 
 ---
 

@@ -12,14 +12,14 @@ in [PREREGISTRATION.md §14](PREREGISTRATION.md).
 
 ## 1. The matched estimate is not a clean causal effect
 
-**Three separate diagnostics say the arms still differ in pre-treatment ways the
-covariates never captured.**
+**Two diagnostics on the matched design say the arms still differ in ways the
+covariates never captured. The third row is for the arms before matching.**
 
 | Diagnostic | Finding |
 |---|---|
-| Negative control | Pre-treatment activity outside the covariate window: treated 23.6 vs matched control 7.6, **3.12×**, SMD **0.248** |
+| Negative control | Pre-treatment activity outside the covariate window: treated 23.6 vs matched control 7.6, **3.12×**, SMD **0.248**. Not pre-registered, added in the commit that first reported the estimate |
 | Placebo test | **11.32** [7.35, 15.28] units of effect on a fake date, where the true effect is zero |
-| Event study | Treated users **2.7× to 7.2× as active** as controls in each of the four 30-day periods before treatment (2016 cohort) |
+| Event study, unmatched arms | Treated users **2.7× to 7.2× as active** as controls in each of the four 30-day periods before treatment (2016 cohort) |
 
 Every covariate the propensity model was given is balanced below 0.1 after
 matching (worst |SMD| 0.0818). One it was **not** given sits at 0.248. A
@@ -180,6 +180,10 @@ the 24 winsorized specifications in the 72-specification grid span [90.43,
 the result by about 5.0 points. The defensible summary is the range, not the
 point.
 
+The cap matters too. Without it, the same pairs give **116.06** [110.66, 121.46], the
+registered unwinsorized secondary. The upper-bound reading in §1 is for the capped
+outcome only.
+
 ## 10. Matching is not unique under ties
 
 About 1.2% of control propensity scores are exact ties (identical covariate
@@ -193,7 +197,12 @@ position on every machine; on the same data the switch moved the estimate by und
 
 ## 11. Simulation conditions are chosen, not exhaustive
 
-Ten conditions, 500 replicates each. They cover hidden confounding at two strengths,
+Ten conditions, 500 replicates each, 2,000 users per replicate. **The registered size was
+5,000, and the change was not logged until 2026-11-30.** It matters: at 5,000 users the
+baseline covers at 0.826 instead of 0.912, moderate hidden confounding at 0.000
+instead of 0.072, and noisy proxies at 0.010 instead of 0.150
+([`results/simulation_registered_size.csv`](results/simulation_registered_size.csv)). The
+conclusions point the same way and the baseline looks weaker. The conditions cover hidden confounding at two strengths,
 non-linear assignment, poor overlap, small and zero true effects, noisy proxies, and
 index misassignment. **Other failure modes exist and are not tested**, among them
 time-varying confounding, interference between units, effect heterogeneity, and
@@ -244,7 +253,7 @@ assumption is false in this dataset.
 
 The honest summary of the applied half:
 
-> Watching a first documentary is associated with substantially more subsequent
+> Rating a first documentary is associated with substantially more subsequent
 > rating activity. Correction for observed selection removes about 9%
 > of that association. Diagnostics show meaningful selection remains uncorrected, so
 > the true causal effect is most likely smaller than the corrected estimate, by an

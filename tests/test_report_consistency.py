@@ -22,6 +22,7 @@ import json
 import re
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -190,3 +191,34 @@ def test_no_em_dashes_in_published_prose():
     text is frozen, and editing it would break the point of registering it."""
     for name in ("README.md", "LIMITATIONS.md", "docs/90_SECOND_STORY.md", "LICENSE"):
         assert "—" not in (REPO_ROOT / name).read_text(), name
+
+
+def test_simulation_size_deviation_is_recorded_and_current():
+    """Registered at 5,000 users per replicate, run at 2,000, unlogged until 2026-11-30."""
+    both = pd.read_csv(REPO_ROOT / "results" / "simulation_registered_size.csv").set_index(
+        ["condition", "n_users"])
+    published = pd.read_csv(REPO_ROOT / "results" / "simulation_summary.csv")
+    published = published[published.method == "matched"].set_index("condition")
+    for condition, row in published.iterrows():
+        assert both.loc[(condition, 2000), "coverage"] == pytest.approx(row["coverage"]), condition
+        assert both.loc[(condition, 2000), "bias"] == pytest.approx(row["bias"]), condition
+    for name in ("observed_confounding_only", "noisy_confounder_proxies", "hidden_confounding_moderate"):
+        value = f"{both.loc[(name, 5000), 'coverage']:.3f}"
+        for path in (README, LIMITATIONS, REPO_ROOT / "PREREGISTRATION.md"):
+            assert value in path.read_text(), f"{path.name} does not state {value} for {name} at 5,000"
+
+
+def test_event_study_is_not_counted_as_evidence_about_the_matched_sample():
+    """It compares the arms before matching (endogeneity/did.py never matches)."""
+    for path in (README, LIMITATIONS):
+        assert "three separate diagnostics" not in path.read_text().lower(), path.name
+        assert "unmatched arms" in path.read_text(), path.name
+
+
+def test_registered_uncapped_estimate_is_reported():
+    grid = pd.read_csv(REPO_ROOT / "results" / "sensitivity_grid.csv")
+    row = grid[(grid.outcome == "raw") & (grid.caliper == 0.2) & (grid.ratio == 1)
+               & grid["replace"] & (grid.ps_model == "logistic")]
+    assert len(row) == 1
+    for path in (README, LIMITATIONS):
+        assert f"{row.att.item():.2f}" in path.read_text(), path.name
