@@ -7,9 +7,10 @@ LOGIT of the propensity score, logistic propensity model.
 Matching runs on the logit of the score rather than the score itself. The raw
 propensity score is compressed near 0 and 1, so a fixed caliper there is far
 stricter in the tails than in the middle; the logit spreads it out and makes one
-caliper mean the same thing across the range. causalml's caliper is implemented
-as `caliper * std(score_col)`, so passing the logit expresses the pre-registered
-"0.2 SD of the logit of the propensity score" natively.
+caliper mean the same thing across the range. The caliper below is
+`caliper_sd * np.std(logit)`, which is the pre-registered "0.2 SD of the logit of
+the propensity score". The matching is written here on NumPy; causalml was tried
+in Phase 0 and is not used.
 
 Used by BOTH the simulation and the real-data analysis, deliberately: the whole
 claim of the study is that the simulation tells you something about the real

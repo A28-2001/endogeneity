@@ -222,3 +222,24 @@ def test_registered_uncapped_estimate_is_reported():
     assert len(row) == 1
     for path in (README, LIMITATIONS):
         assert f"{row.att.item():.2f}" in path.read_text(), path.name
+
+
+def test_readme_stack_lists_only_tools_the_code_uses():
+    """Until 2026-11-30 the stack named causalml and statsmodels, which no code imports."""
+    modules = {"DuckDB": "duckdb", "Polars": "polars", "Dagster": "dagster", "NumPy": "numpy",
+               "pandas": "pandas", "scikit-learn": "sklearn", "SciPy": "scipy",
+               "Matplotlib": "matplotlib"}
+    code = "\n".join(p.read_text() for folder in ("endogeneity", "scripts", "dagster_defs")
+                     for p in sorted((REPO_ROOT / folder).rglob("*.py")))
+    imported = set(re.findall(r"^\s*(?:import|from)\s+([A-Za-z_0-9]+)", code, re.M))
+    stack = README.read_text().split("### Stack")[1].split("All pinned")[0]
+    named = [item.strip() for item in stack.replace("\n", " ").split("·") if item.strip()]
+    for item in named:
+        if item.startswith("Python "):
+            continue
+        if item.startswith("dbt-core"):
+            assert (REPO_ROOT / "dbt_project" / "dbt_project.yml").exists()
+            continue
+        tool = item.split(" ")[0]
+        assert modules.get(tool) in imported, f"README names {tool}, but no code imports it"
+    assert not {"causalml", "statsmodels"} & imported, "now used: put it back on the README stack"

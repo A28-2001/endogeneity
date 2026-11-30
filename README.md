@@ -381,6 +381,9 @@ Net effect on the headline estimate: 99.08 to **99.09**.
 - **Uncapped estimate.** Registered as a secondary and only in the sensitivity grid; now
   stated beside the primary.
 - **Negative control** is labelled as not pre-registered.
+- **Tool list.** The stack named causalml and statsmodels, and the Phase 0 table called
+  causalml the causal library. No code in this repository imports either one. The matching
+  is this project's own code.
 
 ---
 
@@ -419,7 +422,7 @@ python scripts/verify_idempotency.py --snapshot   # then re-run the pipeline, th
 python scripts/verify_idempotency.py --compare
 ```
 
-**125 tests** (`pytest`) and 22 dbt tests. Every seed fixed, all time handling in
+**126 tests** (`pytest`) and 22 dbt tests. Every seed fixed, all time handling in
 UTC; re-running reproduces all 24 tracked artefacts.
 
 ---
@@ -447,7 +450,7 @@ to review, and to test, as models.
 |---|---|---|
 | Polars → dbt handoff | Parquet on disk | Every intermediate inspectable when a number looks wrong |
 | DuckDB concurrency | Tag-based limit of 1 on writers | Single-writer lock. **Verified:** zero overlaps across four writer steps |
-| Causal library | **causalml**, not DoWhy | DoWhy's PSM exposes no caliper, ratio or replacement, so the pre-registered spec is inexpressible in it |
+| Causal library | causalml over DoWhy, **and in the end neither** | DoWhy's PSM exposes no caliper, ratio or replacement, so the pre-registered spec is inexpressible in it. The matching was then written directly on NumPy and scikit-learn, and no code here imports causalml |
 | Sample cap | 50,000 users, seed 20260731 | Matching is O(n_treated × n_control) |
 
 ### Selected problems found by building it
@@ -485,12 +488,13 @@ Full phase-by-phase record, including every decision and its reasoning, in
 ### Stack
 
 Python 3.11 · DuckDB 1.5.5 · Polars 1.43 · dbt-core 1.11 / dbt-duckdb 1.10 ·
-Dagster 1.13 · causalml 0.15.3 · scikit-learn 1.9 · statsmodels 0.14.6
+Dagster 1.13 · NumPy 2.4 · pandas 3.0 · scikit-learn 1.9 · SciPy 1.17 · Matplotlib 3.11
 
 All pinned in `requirements.txt`, `pip check` clean. **No LLM calls anywhere in this
-project, so zero API cost.**
+project, so zero API cost.** `requirements.txt` also pins causalml and statsmodels, which
+were installed in Phase 0 and which no code here imports.
 
-Two dependency conflicts worth recording, because a naive install of the stated stack
+Two dependency conflicts worth recording, because a naive install of the Phase 0 packages
 produces a broken environment that still imports: `dagster-dbt` requires
 `dbt-core<1.12`, so installing the latest dbt-core silently backtracks Dagster to a
 2023 release that crashes on pendulum 3; and `causalml≥0.16` declares a `black`
@@ -513,7 +517,7 @@ endogeneity/           simulate · propensity · balance · sensitivity · did �
 dbt_project/           13 models, 22 tests
 dagster_defs/          assets, checks, schedule, failure alerting
 scripts/               one entry point per phase
-tests/                 125 tests
+tests/                 126 tests
 results/               every estimate, every replicate, figures
 ```
 

@@ -12,7 +12,8 @@ interviewer would ask about.
 2026-11-26 and 2026-11-30. Where this log and the README differ, the README is current.
 The corrections are listed there and in `PREREGISTRATION.md` §14. One example: the Phase 5
 section counts three diagnostics, but the event study compares the arms before matching,
-so it cannot show what matching left behind.
+so it cannot show what matching left behind. Another: the Stack section lists causalml and
+statsmodels, and section 3 picks causalml, but no code in this repository imports either.
 
 ---
 
