@@ -408,3 +408,64 @@ second critique round found the following. Nothing in the registered plan above 
    difference in medians is not reported. Both remain open.
 4. **The negative control was not registered.** It was added in cc97e01, the commit that first
    reported the matched estimate. README and LIMITATIONS now say so.
+
+**2026-11-30, second entry: the propensity model had not been solved to the end.** Found
+while the two quantities left open above were being computed. Nothing in the registered
+plan above changes.
+
+1. **What was wrong.** Section 5 registers a logistic regression. The code fitted it with
+   scikit-learn's lbfgs solver on raw columns. The calendar year was not centred, so it was
+   nearly a copy of the intercept, and lbfgs stopped early without a warning: its objective
+   was 0.27 above the minimum. (Scaling the columns without centring them leaves the
+   problem in place; centring them without scaling removes it.) No score was off by more than
+   0.0042. Nearest-neighbour matching turns such differences into different neighbours:
+   92% of the pairs changed, and 60% of the matched controls were different people.
+2. **What was done.** The same model, with the same columns and the same default ridge
+   penalty, is solved by Newton's method. Every fit is compared with its own minimum and
+   refused if it is not there. Other fully solved fits were seen before this choice was
+   made. The choice is the one that changes the solver and nothing else, and none of the
+   others restores the old result: 8 other fits give 96.92 to 97.85, with the worst
+   covariate at 0.104 to 0.113 (`results/solver_check.json`).
+3. **What changed.** Every result that uses the model was re-run. Until today, then now:
+
+   | Quantity | Until 2026-11-30 | Now |
+   |---|---|---|
+   | Matched estimate | 99.09 | 97.26 |
+   | Registered bootstrap interval | [93.76, 100.88] | [93.46, 100.56] |
+   | Cluster-robust interval | [95.13, 103.06] | [93.23, 101.29] |
+   | Replicates below the estimate | 82% | 52% |
+   | Replicate mean | 97.41 | 97.14 |
+   | Naive gap removed | 9.4% | 11.1% |
+   | Worst covariate, limit 0.1 | 0.0818, passes | 0.1124, fails (`tenure_at_index_days`) |
+   | Negative control | 0.248 | 0.237 |
+   | E-values | 5.15 and 4.62 | 4.96 and 4.60 |
+   | Placebo | 11.32 [7.35, 15.28], unbalanced, WARN | 12.91 [9.36, 16.46], balanced, WARN |
+   | Winsorized grid | [90.43, 99.78], median 94.06 | [90.43, 97.80], median 93.92 |
+   | Grid specifications balanced | 66 of 72 | 54 of 72 |
+   | Structural range | [95.29, 99.09] | [95.69, 97.26] |
+   | Uncapped difference, cluster-robust interval | 116.06 [110.66, 121.46] | 114.01 [108.59, 119.43] |
+   | Simulation coverage, observed confounding | 0.912 | 0.910 |
+   | Simulation coverage, moderate hidden | 0.072 | 0.068 |
+   | Simulation coverage, noisy proxies | 0.150 | 0.154 |
+   | The same three at 5,000 users | 0.826, 0.000, 0.010 | 0.836, 0.000, 0.008 |
+
+4. **Registered consequence.** Section 5 says a covariate above 0.1 is reported and
+   discussed, not hidden. `tenure_at_index_days` is above it and is reported in README RQ3
+   and LIMITATIONS section 1. Every winsorized specification that balances gives a smaller
+   estimate than the primary: [90.43, 94.78] in the grid, 95.69 and 96.29 among the structural
+   ones.
+5. **The lopsided interval.** LIMITATIONS section 5 reported since 2026-11-26 that 82% of
+   the bootstrap replicates fell below the estimate. That was a sign of this: the replicates
+   have hardly moved, and it was the estimate that was high. It was written down instead of
+   being traced. The same bootstrap is still lopsided for two of the registered secondaries,
+   which LIMITATIONS section 5 now says.
+6. **Registered secondaries.** The uncapped ratio of means and the difference in medians, left
+   open above, are now reported on the matched pairs with the section 5 bootstrap
+   (`results/registered_secondaries.json`): 3.04 [2.81, 3.15] and
+   41 [40, 44] (69 against 28). The capped and uncapped
+   estimates agree in sign and in excluding zero, so section 6's disagreement rule does not
+   fire.
+7. **Found on the way.** One figure had a typed-in number (8.8% false positives for matching
+   under a zero effect; it is now computed). LIMITATIONS section 12 quoted two standard-error ratios (1.16 to
+   3.07 and 0.78 to 1.29) that the published replicates do not give. They are now computed
+   into `results/simulation_summary.csv`: 1.49 to 3.32 and 0.95 to 1.06.

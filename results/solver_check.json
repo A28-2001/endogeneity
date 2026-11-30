@@ -1,0 +1,210 @@
+{
+  "generated_at": "2026-11-30T21:55:17.029664+00:00",
+  "description": "Sensitivity of the primary matched estimate to how the propensity model is solved.",
+  "fits": [
+    {
+      "fit": "Newton (the study, from 2026-11-30)",
+      "above_minimum": 3.429863316520783e-24,
+      "att": 97.26147297218496,
+      "ci_low": 93.23374137428448,
+      "ci_high": 101.28920457008545,
+      "max_abs_smd_after": 0.11236925541968629,
+      "worst_covariate": "tenure_at_index_days",
+      "balanced": false,
+      "negative_control_smd": 0.23702779464551416,
+      "n_treated_matched": 17149
+    },
+    {
+      "fit": "lbfgs on raw columns (the study, until 2026-11-30)",
+      "above_minimum": 0.26536281615927987,
+      "att": 99.0929500262406,
+      "ci_low": 95.12987389891224,
+      "ci_high": 103.05602615356896,
+      "max_abs_smd_after": 0.08175256811726178,
+      "worst_covariate": "tenure_at_index_days",
+      "balanced": true,
+      "negative_control_smd": 0.24795845807161096,
+      "n_treated_matched": 17149
+    },
+    {
+      "fit": "lbfgs on raw columns, tolerance 1e-10",
+      "above_minimum": 0.26536280658422134,
+      "att": 99.06210274651583,
+      "ci_low": 95.09809954819217,
+      "ci_high": 103.0261059448395,
+      "max_abs_smd_after": 0.0819161390190458,
+      "worst_covariate": "tenure_at_index_days",
+      "balanced": true,
+      "negative_control_smd": 0.2480414917628999,
+      "n_treated_matched": 17149
+    },
+    {
+      "fit": "lbfgs, columns scaled but not centred",
+      "above_minimum": 0.26506703064324355,
+      "att": 98.95410811126013,
+      "ci_low": 95.03185690916024,
+      "ci_high": 102.87635931336001,
+      "max_abs_smd_after": 0.07047102002013865,
+      "worst_covariate": "tenure_at_index_days",
+      "balanced": true,
+      "negative_control_smd": 0.24450624210225907,
+      "n_treated_matched": 17149
+    },
+    {
+      "fit": "lbfgs, columns centred but not scaled",
+      "above_minimum": 1.6710985997973784e-15,
+      "att": 97.24998542189049,
+      "ci_low": 93.22222249936002,
+      "ci_high": 101.27774834442096,
+      "max_abs_smd_after": 0.11236925625165106,
+      "worst_covariate": "tenure_at_index_days",
+      "balanced": false,
+      "negative_control_smd": 0.23702779464551416,
+      "n_treated_matched": 17149
+    },
+    {
+      "fit": "lbfgs, year counted from 2016",
+      "above_minimum": 5.036750027093255e-10,
+      "att": 97.21575602075923,
+      "ci_low": 93.18518281154718,
+      "ci_high": 101.24632922997128,
+      "max_abs_smd_after": 0.11268735240956408,
+      "worst_covariate": "tenure_at_index_days",
+      "balanced": false,
+      "negative_control_smd": 0.23653591027863918,
+      "n_treated_matched": 17149
+    },
+    {
+      "fit": "Newton conjugate gradient",
+      "above_minimum": 3.882771815174535e-10,
+      "att": 97.06268587089626,
+      "ci_low": 93.03342524788258,
+      "ci_high": 101.09194649390994,
+      "max_abs_smd_after": 0.11211445518263972,
+      "worst_covariate": "tenure_at_index_days",
+      "balanced": false,
+      "negative_control_smd": 0.23667580399765867,
+      "n_treated_matched": 17149
+    },
+    {
+      "fit": "Newton, no ridge penalty",
+      "above_minimum": 3.895395033253063e-25,
+      "att": 96.92104495888974,
+      "ci_low": 92.88977491170444,
+      "ci_high": 100.95231500607504,
+      "max_abs_smd_after": 0.11012404446589051,
+      "worst_covariate": "tenure_at_index_days",
+      "balanced": false,
+      "negative_control_smd": 0.2386965913323982,
+      "n_treated_matched": 17149
+    },
+    {
+      "fit": "Newton, ridge on standardised columns",
+      "above_minimum": 2.4424530233337376e-15,
+      "att": 97.79689777829611,
+      "ci_low": 93.81671864916362,
+      "ci_high": 101.77707690742861,
+      "max_abs_smd_after": 0.10441372628267953,
+      "worst_covariate": "tenure_at_index_days",
+      "balanced": false,
+      "negative_control_smd": 0.24290874608506885,
+      "n_treated_matched": 17149
+    },
+    {
+      "fit": "lbfgs, standardised columns",
+      "above_minimum": 2.824692811433834e-11,
+      "att": 97.8471630998892,
+      "ci_low": 93.86719813179121,
+      "ci_high": 101.82712806798719,
+      "max_abs_smd_after": 0.10468870548676039,
+      "worst_covariate": "tenure_at_index_days",
+      "balanced": false,
+      "negative_control_smd": 0.24284827589684752,
+      "n_treated_matched": 17149
+    },
+    {
+      "fit": "sag, standardised columns",
+      "above_minimum": 3.2748513388919393e-13,
+      "att": 97.80861857834276,
+      "ci_low": 93.82768419808185,
+      "ci_high": 101.78955295860366,
+      "max_abs_smd_after": 0.10441381137316567,
+      "worst_covariate": "tenure_at_index_days",
+      "balanced": false,
+      "negative_control_smd": 0.24290874608506885,
+      "n_treated_matched": 17149
+    },
+    {
+      "fit": "saga, standardised columns",
+      "above_minimum": 1.9774109450307085e-13,
+      "att": 97.80896845297102,
+      "ci_low": 93.82887380000095,
+      "ci_high": 101.78906310594108,
+      "max_abs_smd_after": 0.10441373419554807,
+      "worst_covariate": "tenure_at_index_days",
+      "balanced": false,
+      "negative_control_smd": 0.24290874608506885,
+      "n_treated_matched": 17149
+    }
+  ],
+  "change": {
+    "largest_score_difference": 0.0041547114298223775,
+    "share_of_old_controls_replaced": 0.5959319381967534,
+    "share_of_pairs_changed": 0.9236017962325771,
+    "att_then": 99.0929500262406,
+    "att_now": 97.26147297218496,
+    "share_of_replicates_below_each_solved_fit": {
+      "Newton (the study, from 2026-11-30)": 0.517,
+      "lbfgs, columns centred but not scaled": 0.515,
+      "lbfgs, year counted from 2016": 0.511,
+      "Newton conjugate gradient": 0.477,
+      "Newton, no ridge penalty": 0.445,
+      "Newton, ridge on standardised columns": 0.617,
+      "lbfgs, standardised columns": 0.624,
+      "sag, standardised columns": 0.62,
+      "saga, standardised columns": 0.62
+    }
+  },
+  "noise": [
+    {
+      "score_error_sd": 1e-06,
+      "draws": 100,
+      "att_mean": 97.41122506638767,
+      "att_sd": 0.2129105009857452,
+      "att_min": 96.7714152428713,
+      "att_max": 97.84628841331856,
+      "max_abs_smd_mean": 0.11115317177799719,
+      "share_balanced": 0.0
+    },
+    {
+      "score_error_sd": 1e-05,
+      "draws": 100,
+      "att_mean": 97.38679110401323,
+      "att_sd": 0.40688012185874656,
+      "att_min": 96.47842313972475,
+      "att_max": 98.30398273951833,
+      "max_abs_smd_mean": 0.107558839734277,
+      "share_balanced": 0.06
+    },
+    {
+      "score_error_sd": 0.0001,
+      "draws": 100,
+      "att_mean": 97.69311238035158,
+      "att_sd": 0.5613409271410762,
+      "att_min": 96.2783348880597,
+      "att_max": 99.20489653162343,
+      "max_abs_smd_mean": 0.10768428265777424,
+      "share_balanced": 0.32
+    },
+    {
+      "score_error_sd": 0.001,
+      "draws": 100,
+      "att_mean": 97.5578095685381,
+      "att_sd": 0.8872241641598125,
+      "att_min": 95.35158434296365,
+      "att_max": 99.76412847766743,
+      "max_abs_smd_mean": 0.11232123026736873,
+      "share_balanced": 0.29
+    }
+  ]
+}

@@ -1,22 +1,22 @@
 {
-  "generated_at": "2026-11-27T03:36:19.344859+00:00",
+  "generated_at": "2026-11-30T21:50:05.971630+00:00",
   "shift_days": -180,
   "tolerance_share": 0.15,
   "tolerance_preregistered": false,
-  "real_matched_att": 99.0929500262406,
+  "real_matched_att": 97.26147297218496,
   "placebo": {
     "n": 846,
     "n_treated": 538,
-    "att": 11.316666666666665,
-    "se": 2.0235904033624412,
-    "ci_low": 7.350502356615399,
-    "ci_high": 15.28283097671793,
-    "n_treated_matched": 516,
-    "pct_treated_trimmed": 3.345724907063197,
-    "max_abs_smd_after": 0.13441817153389715,
-    "balanced": false
+    "att": 12.905996131528044,
+    "se": 1.811251080053787,
+    "ci_low": 9.356009247663346,
+    "ci_high": 16.45598301539274,
+    "n_treated_matched": 517,
+    "pct_treated_trimmed": 3.5315985130111525,
+    "max_abs_smd_after": 0.0868188175702116,
+    "balanced": true
   },
-  "placebo_share_of_real": 0.11420254078287023,
+  "placebo_share_of_real": 0.13269381736814667,
   "within_tolerance": true,
   "ci_excludes_zero": true,
   "verdict": "WARN"

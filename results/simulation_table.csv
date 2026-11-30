@@ -1,11 +1,11 @@
 condition,true_effect,naive_bias,matched_bias,naive_coverage,matched_coverage,matched_false_positive_rate
-Observed confounding only,0.3,1.24,0.044,0.0,0.912,0.998
-Non-linear assignment,0.3,0.583,0.016,0.0,0.944,0.978
-Small true effect,0.05,1.24,0.044,0.0,0.912,0.25
-Zero true effect,0.0,1.24,0.044,0.0,0.912,0.088
-Poor overlap,0.3,2.157,0.141,0.0,0.798,0.814
-Index misassignment,0.3,1.24,0.215,0.0,0.144,1.0
-Noisy confounder proxies,0.3,1.24,0.241,0.0,0.15,1.0
-Hidden confounding (moderate),0.3,1.396,0.281,0.0,0.072,1.0
-Hidden confounding (strong),0.3,1.817,0.872,0.0,0.0,1.0
-Zero effect + hidden confounding,0.0,1.817,0.872,0.0,0.0,1.0
+Observed confounding only,0.3,1.24,0.044,0.0,0.91,0.998
+Non-linear assignment,0.3,0.583,0.015,0.0,0.958,0.982
+Small true effect,0.05,1.24,0.044,0.0,0.91,0.252
+Zero true effect,0.0,1.24,0.044,0.0,0.91,0.09
+Poor overlap,0.3,2.157,0.14,0.0,0.796,0.808
+Index misassignment,0.3,1.24,0.216,0.0,0.156,1.0
+Noisy confounder proxies,0.3,1.24,0.241,0.0,0.154,1.0
+Hidden confounding (moderate),0.3,1.396,0.281,0.0,0.068,1.0
+Hidden confounding (strong),0.3,1.817,0.873,0.0,0.0,1.0
+Zero effect + hidden confounding,0.0,1.817,0.873,0.0,0.0,1.0

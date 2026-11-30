@@ -12,6 +12,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+import endogeneity.propensity as propensity
 from endogeneity.propensity import (
     common_support_mask, fit_propensity, logit, match_att, naive_att,
     standardised_mean_differences,
@@ -222,3 +223,47 @@ def test_exact_ties_go_to_the_lowest_row_among_tied_controls():
             continue
         used = ctrl_rows[m.weights[ctrl_rows] > 0]
         assert used.tolist() == [ctrl_rows.min()], (cell, used[:5])
+
+
+def columns_on_very_different_scales(n=4000, seed=3):
+    """The shape of the real covariates: a calendar year beside counts and minutes."""
+    rng = np.random.default_rng(seed)
+    count = rng.poisson(40, n).astype(float)
+    minutes = rng.exponential(35.0, n)
+    tenure = rng.exponential(120.0, n)
+    year = rng.integers(2016, 2024, n).astype(float)
+    x = np.column_stack([count, minutes, tenure, year])
+    z = -1.2 + 0.02 * count + 0.004 * minutes + 0.001 * tenure + 0.01 * (year - 2016)
+    return x, (rng.random(n) < 1.0 / (1.0 + np.exp(-z))).astype(int)
+
+
+def test_propensity_model_is_solved_on_columns_of_very_different_scales():
+    """Until 2026-11-30 lbfgs stopped early here and moved the headline by 1.8.
+    The reference is a separate Newton solver that shares no code with scikit-learn."""
+    x, t = columns_on_very_different_scales()
+    a = np.column_stack([np.ones(len(x)), (x - x.mean(0)) / x.std(0)])
+    ridge = np.diag(np.concatenate([[0.0], 1.0 / x.std(0) ** 2]))     # C = 1 on the raw columns
+    w = np.zeros(a.shape[1])
+    for _ in range(50):
+        p = 1.0 / (1.0 + np.exp(-(a @ w)))
+        w -= np.linalg.solve((a * (p * (1 - p))[:, None]).T @ a + ridge, a.T @ (p - t) + ridge @ w)
+    expected = 1.0 / (1.0 + np.exp(-(a @ w)))
+    assert np.abs(fit_propensity(x, t) - expected).max() < 1e-9
+
+
+@pytest.mark.filterwarnings("ignore::sklearn.exceptions.ConvergenceWarning")
+def test_a_propensity_model_that_stops_early_is_refused(monkeypatch):
+    real = propensity.LogisticRegression
+    monkeypatch.setattr(propensity, "LogisticRegression",
+                        lambda **kw: real(solver="lbfgs", max_iter=3))
+    x, t = columns_on_very_different_scales()
+    with pytest.raises(RuntimeError, match="not solved"):
+        fit_propensity(x, t)
+
+
+def test_supplied_scores_give_the_same_match_as_fitting_inside():
+    x, t = columns_on_very_different_scales()
+    y = np.random.default_rng(4).poisson(20, len(x)).astype(float)
+    inside, outside = match_att(x, t, y), match_att(x, t, y, ps=fit_propensity(x, t))
+    assert inside.att == outside.att
+    assert np.array_equal(inside.weights, outside.weights)

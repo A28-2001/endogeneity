@@ -159,8 +159,10 @@ def page_diagnostics() -> pd.DataFrame:
             "sort_order": 1,
             "diagnostic": "Covariate balance",
             "what_it_checks": "Did matching equalise the covariates it was given?",
-            "result": f"max |SMD| {m['balance']['max_abs_smd_after']:.4f}",
-            "threshold": "< 0.10",
+            "result": (f"{sum(r['balanced_after'] for r in m['balance']['rows'])} of "
+                       f"{len(m['balance']['rows'])} covariates pass, "
+                       f"max |SMD| {m['balance']['max_abs_smd_after']:.4f}"),
+            "threshold": "< 0.10 for every covariate",
             "verdict": "PASS" if m["balance"]["balanced"] else "FAIL",
         },
         {
@@ -229,8 +231,8 @@ def page_sensitivity() -> pd.DataFrame:
     g = pd.read_csv(RESULTS / "sensitivity_grid.csv")
     g = g[g.att.notna()].copy()
     g["spec_family"] = "Estimator (" + g.outcome + ")"
-    # The log1p specs live on a completely different scale (~0.9 vs ~99). Left
-    # unmarked, the combined table invites a chart mixing 0.87 with 117 on one
+    # The log1p specs live on a completely different scale (~0.9 vs ~97). Left
+    # unmarked, the combined table invites a chart mixing 0.87 with 114 on one
     # axis, which is meaningless. `outcome_scale` names the scale and
     # `comparable_to_primary` gives the dashboard a safe default filter.
     g["outcome_scale"] = g.outcome.map({

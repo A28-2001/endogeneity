@@ -14,6 +14,8 @@ The corrections are listed there and in `PREREGISTRATION.md` §14. One example: 
 section counts three diagnostics, but the event study compares the arms before matching,
 so it cannot show what matching left behind. Another: the Stack section lists causalml and
 statsmodels, and section 3 picks causalml, but no code in this repository imports either.
+A third: every matched number below comes from a propensity model that had not been solved
+to the end, which is why the README's are different.
 
 ---
 

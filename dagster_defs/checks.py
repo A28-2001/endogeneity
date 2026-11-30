@@ -142,25 +142,34 @@ def analysis_table_integrity() -> dg.AssetCheckResult:
     )
 
 
+# The README says in words which covariates miss the registered balance limit of 0.1 and
+# that the miss is narrow. A run that changes either has changed the claim.
+COVARIATES_ABOVE_LIMIT = {"tenure_at_index_days"}
+NARROW_MISS = 0.12
+
+
 @dg.asset_check(
     asset=matched_estimate,
-    description="Balance achieved, trimming within bounds, negative control reported.",
+    description="Balance as the README states it, trimming within bounds, negative control reported.",
 )
 def matched_estimate_is_defensible() -> dg.AssetCheckResult:
     """Guards the CLAIMS, not just the arithmetic.
 
-    A run that silently stops achieving balance, or starts trimming a third of
-    the treated arm, has produced a number that no longer means what the README
-    says it means -- even though every line of code ran without error.
+    A run in which a different set of covariates misses balance, or that starts
+    trimming a third of the treated arm, has produced a number that no longer means
+    what the README says it means -- even though every line of code ran without error.
     """
     p = json.loads((RESULTS / "matched_estimate.json").read_text())
     smd = p["balance"]["max_abs_smd_after"]
     trimmed = p["common_support"]["pct_treated_trimmed"]
     nc = p["negative_control"]["smd_after"]
 
+    above = {r["covariate"] for r in p["balance"]["rows"] if abs(r["smd_after"]) >= 0.1}
     failures = []
-    if smd >= 0.1:
-        failures.append(f"balance lost: max |SMD| {smd:.4f}")
+    if above != COVARIATES_ABOVE_LIMIT:
+        failures.append(f"covariates above 0.1 changed: {sorted(above)}")
+    if smd >= NARROW_MISS:
+        failures.append(f"no longer a narrow miss: max |SMD| {smd:.4f}")
     if trimmed > 15:
         failures.append(f"{trimmed:.1f}% of treated trimmed -> restricted subpopulation")
 
@@ -172,9 +181,10 @@ def matched_estimate_is_defensible() -> dg.AssetCheckResult:
         severity=dg.AssetCheckSeverity.WARN if failures else dg.AssetCheckSeverity.WARN,
         metadata={"max_abs_smd_after": smd, "pct_treated_trimmed": trimmed,
                   "negative_control_smd": nc,
-                  "negative_control_note": "known imbalanced -- this is the finding"},
+                  "negative_control_note": "known imbalanced -- this is the finding",
+                  "covariates_above_limit": sorted(above)},
         description="; ".join(failures) if failures else
-                    "balance held, trimming within bounds",
+                    "balance as the README states it, trimming within bounds",
     )
 
 

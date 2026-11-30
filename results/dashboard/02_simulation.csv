@@ -1,21 +1,21 @@
 condition_label,method_label,true_effect,mean_estimate,bias,rmse,coverage,nominal_coverage,coverage_verdict,false_positive_rate,n_replicates
 Observed confounding only,Naive,0.3,1.5402,1.2402,1.2425,0.0,0.95,Intervals are lying,1.0,500
-Observed confounding only,Matched,0.3,0.344,0.044,0.0847,0.912,0.95,At nominal,0.998,500
+Observed confounding only,Matched,0.3,0.3439,0.0439,0.0852,0.91,0.95,At nominal,0.998,500
 Hidden confounding (moderate),Naive,0.3,1.6959,1.3959,1.3981,0.0,0.95,Intervals are lying,1.0,500
-Hidden confounding (moderate),Matched,0.3,0.5807,0.2807,0.2925,0.072,0.95,Intervals are lying,1.0,500
+Hidden confounding (moderate),Matched,0.3,0.5808,0.2808,0.2926,0.068,0.95,Intervals are lying,1.0,500
 Hidden confounding (strong),Naive,0.3,2.1174,1.8174,1.8192,0.0,0.95,Intervals are lying,1.0,500
-Hidden confounding (strong),Matched,0.3,1.1721,0.8721,0.8771,0.0,0.95,Intervals are lying,1.0,500
+Hidden confounding (strong),Matched,0.3,1.1728,0.8728,0.8778,0.0,0.95,Intervals are lying,1.0,500
 Non-linear assignment,Naive,0.3,0.8833,0.5833,0.5887,0.0,0.95,Intervals are lying,1.0,500
-Non-linear assignment,Matched,0.3,0.3164,0.0164,0.0764,0.944,0.95,At nominal,0.978,500
+Non-linear assignment,Matched,0.3,0.3154,0.0154,0.0755,0.958,0.95,At nominal,0.982,500
 Poor overlap,Naive,0.3,2.4569,2.1569,2.158,0.0,0.95,Intervals are lying,1.0,500
-Poor overlap,Matched,0.3,0.4406,0.1406,0.2118,0.798,0.95,Degraded,0.814,500
+Poor overlap,Matched,0.3,0.44,0.14,0.2115,0.796,0.95,Degraded,0.808,500
 Small true effect,Naive,0.05,1.2902,1.2402,1.2425,0.0,0.95,Intervals are lying,1.0,500
-Small true effect,Matched,0.05,0.094,0.044,0.0847,0.912,0.95,At nominal,0.25,500
+Small true effect,Matched,0.05,0.0939,0.0439,0.0852,0.91,0.95,At nominal,0.252,500
 Zero true effect,Naive,0.0,1.2402,1.2402,1.2425,0.0,0.95,Intervals are lying,1.0,500
-Zero true effect,Matched,0.0,0.044,0.044,0.0847,0.912,0.95,At nominal,0.088,500
+Zero true effect,Matched,0.0,0.0439,0.0439,0.0852,0.91,0.95,At nominal,0.09,500
 Zero effect + hidden confounding,Naive,0.0,1.8174,1.8174,1.8192,0.0,0.95,Intervals are lying,1.0,500
-Zero effect + hidden confounding,Matched,0.0,0.8721,0.8721,0.8771,0.0,0.95,Intervals are lying,1.0,500
+Zero effect + hidden confounding,Matched,0.0,0.8728,0.8728,0.8778,0.0,0.95,Intervals are lying,1.0,500
 Index misassignment,Naive,0.3,1.5402,1.2402,1.2425,0.0,0.95,Intervals are lying,1.0,500
-Index misassignment,Matched,0.3,0.5155,0.2155,0.2275,0.144,0.95,Intervals are lying,1.0,500
+Index misassignment,Matched,0.3,0.5162,0.2162,0.228,0.156,0.95,Intervals are lying,1.0,500
 Noisy confounder proxies,Naive,0.3,1.5402,1.2402,1.2425,0.0,0.95,Intervals are lying,1.0,500
-Noisy confounder proxies,Matched,0.3,0.5415,0.2415,0.2552,0.15,0.95,Intervals are lying,1.0,500
+Noisy confounder proxies,Matched,0.3,0.5411,0.2411,0.2548,0.154,0.95,Intervals are lying,1.0,500

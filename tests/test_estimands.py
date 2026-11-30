@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 
 from endogeneity.estimands import (
-    apply_cap, bootstrap_ci, estimate, mean_difference, median_difference,
+    apply_cap, bootstrap_ci, estimate, matched_sample, mean_difference, median_difference,
     ratio_of_means, winsorize_cap,
 )
 
@@ -147,3 +147,20 @@ def test_bootstrap_coverage_is_near_nominal():
     assert 0.90 <= covered / trials <= 0.98
     # sqrt(2 * 9 / 150) = 0.3464 -> 95% width 1.358
     assert 1.15 < float(np.mean(widths)) < 1.55
+
+
+def test_matched_sample_counts_a_reused_control_once_per_use():
+    y = np.array([10.0, 20.0, 1.0, 5.0, 99.0])
+    t = np.array([1, 1, 0, 0, 0])
+    weights = np.array([1.0, 1.0, 2.0, 0.0, 0.0])      # both treated matched to the same control
+    ym, tm = matched_sample(y, t, weights)
+    assert sorted(ym[tm == 1]) == [10.0, 20.0]
+    assert sorted(ym[tm == 0]) == [1.0, 1.0]           # used twice; the unmatched 5 and 99 are out
+    assert mean_difference(ym, tm) == pytest.approx(14.0)
+    assert median_difference(ym, tm) == pytest.approx(14.0)
+    assert ratio_of_means(ym, tm) == pytest.approx(15.0)
+
+
+def test_matched_sample_refuses_fractional_weights():
+    with pytest.raises(ValueError):
+        matched_sample(np.array([1.0, 2.0]), np.array([1, 0]), np.array([1.0, 1.0 / 3.0]))

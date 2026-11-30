@@ -1,6 +1,6 @@
 # The 90-second story
 
-The spoken version of this study, for an interview or a hallway. About 230 words,
+The spoken version of this study, for an interview or a hallway. About 250 words,
 which is 90 seconds at a normal speaking pace. Its exact figures are pinned to the
 results files by `tests/test_report_consistency.py`.
 
@@ -21,20 +21,21 @@ the estimate nearly doubles and its 95% interval holds the truth only 7% of the
 time, while looking about as confident.
 
 Then I ran the pre-registered specification on about 50,000 MovieLens users. The naive
-gap was 109 extra ratings; matching brought it to 99. The balance checks all
-passed. Then a pre-treatment variable I had deliberately left out of the match
-came back about three times as high for the treated group, and a placebo date found an
-effect where none can exist. So 99 is an upper bound, not an effect.
+gap was 109 extra ratings; matching brought it to 97. Six of the seven balance checks
+passed and one just missed. Then a pre-treatment variable I had deliberately left out of
+the match came back almost three times as high for the treated group, and a placebo date
+found an effect where none can exist. So 97, with the heaviest 1% capped, is best read as
+an upper bound, not an effect.
 
-The lesson: a corrected number can still be confounded, the balance table will
-not tell you, and the cheap check that does is a negative control.
+The lesson: a corrected number can still be confounded, the balance table may not
+tell you, and the cheap check that does is a negative control.
 
 ---
 
 ## If they ask a follow-up
 
-**"So what is the real effect?"** Most likely smaller than 99 ratings. The design
-cannot say by how much, or guarantee it is above zero. Saying that plainly is the
+**"So what is the real effect?"** On the capped count, most likely smaller than 97
+ratings. The design cannot say by how much, or guarantee it is above zero. Saying that plainly is the
 result, not a failure to get one.
 
 **"Why not difference-in-differences?"** It was pre-registered as the
@@ -48,6 +49,9 @@ analysis; and simulate the team's own setup before trusting an interval.
 
 **"What did you get wrong?"** An audit four months later found the bootstrap did
 not follow the registered procedure, the negative control used a different SMD
-scale from the balance table, and two README claims overreached. The estimate
-moved from 99.08 to 99.09; every correction is logged in PREREGISTRATION.md
+scale from the balance table, and two README claims overreached. Four days later I found
+the bigger one: the propensity model's solver had stopped just short of its solution.
+Solved fully, the estimate went from 99.09 to 97.26 and one balance check went from a pass
+to a narrow miss. A sign of it had been in my own limitations file: a lopsided interval that
+I had written down instead of tracing. Every correction is logged in PREREGISTRATION.md
 section 14.

@@ -1,0 +1,71 @@
+{
+  "generated_at": "2026-11-30T21:55:03.789816+00:00",
+  "description": "Registered secondaries (PREREGISTRATION section 6) on the primary matched pairs.",
+  "n_pairs": 17149,
+  "bootstrap": {
+    "resamples": 1000,
+    "seed": 20260731,
+    "scheme": "treated units resampled, control pool fixed (PREREGISTRATION section 5)",
+    "reproduced_published_replicates": true
+  },
+  "primary_att": 97.26147297218496,
+  "estimates": [
+    {
+      "estimand": "raw_mean_difference",
+      "treated_value": 169.97906583474256,
+      "control_value": 55.96827803370459,
+      "estimate": 114.01078780103796,
+      "ci_low": 107.84381074313691,
+      "ci_high": 118.46955026201456,
+      "bootstrap_mean": 113.11792438848845,
+      "bootstrap_share_below_point": 0.616,
+      "bootstrap_share_above_point": 0.384,
+      "null_value": 0.0,
+      "excludes_null": true,
+      "naive_estimate": 126.99337410913282,
+      "naive_ci_low": 122.25271865801044,
+      "naive_ci_high": 131.61565917839874,
+      "pct_removed_by_matching": 10.22304226434535,
+      "ci_low_cluster_robust": 108.59230083397881,
+      "ci_high_cluster_robust": 119.42927476809712
+    },
+    {
+      "estimand": "ratio_of_means",
+      "treated_value": 169.97906583474256,
+      "control_value": 55.96827803370459,
+      "estimate": 3.0370608460095854,
+      "ci_low": 2.808817301845309,
+      "ci_high": 3.1480152852824297,
+      "bootstrap_mean": 2.9849768496171154,
+      "bootstrap_share_below_point": 0.714,
+      "bootstrap_share_above_point": 0.286,
+      "null_value": 1.0,
+      "excludes_null": true,
+      "naive_estimate": 3.8061486044153834,
+      "naive_ci_low": 3.6833418867372436,
+      "naive_ci_high": 3.925070661271651,
+      "pct_removed_by_matching": 27.407235568197052
+    },
+    {
+      "estimand": "median_difference",
+      "treated_value": 69.0,
+      "control_value": 28.0,
+      "estimate": 41.0,
+      "ci_low": 40.0,
+      "ci_high": 44.0,
+      "bootstrap_mean": 42.032,
+      "bootstrap_share_below_point": 0.085,
+      "bootstrap_share_above_point": 0.686,
+      "null_value": 0.0,
+      "excludes_null": true,
+      "naive_estimate": 47.0,
+      "naive_ci_low": 45.0,
+      "naive_ci_high": 49.0,
+      "pct_removed_by_matching": 12.765957446808507
+    }
+  ],
+  "capped_and_uncapped_agree": {
+    "in_sign": true,
+    "in_excluding_zero": true
+  }
+}

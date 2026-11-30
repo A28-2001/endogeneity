@@ -82,7 +82,7 @@ def bootstrap_matched_att(x, t, y, names, n_resamples: int, seed: int,
         pick = np.concatenate((rng.choice(idx_t, idx_t.size, replace=True), idx_c))
         try:
             reps[b] = match_att(x[pick], t[pick], y[pick], names, **match_kw).att
-        except Exception:
+        except ValueError:
             pass  # a resample can legitimately defeat matching; recorded as NaN
     lo, hi = np.nanquantile(reps, [0.025, 0.975])
     return float(lo), float(hi), reps
@@ -138,6 +138,10 @@ def main() -> int:
 
     # ---------------------------------------------------------- balance 8.3
     rows = balance_table(m.smd_before, m.smd_after)
+    for r in rows:
+        column = x[:, names.index(r["covariate"])]
+        r["treated_mean"] = float(np.average(column[t == 1], weights=m.weights[t == 1]))
+        r["matched_control_mean"] = float(np.average(column[t == 0], weights=m.weights[t == 0]))
     print(f"\n  BALANCE (target |SMD| < 0.1 after matching)")
     print(f"    {'covariate':<26}{'before':>10}{'after':>10}   status")
     for r in rows:
@@ -294,7 +298,7 @@ def main() -> int:
                     "max_abs_smd_after": r.max_abs_smd_after,
                     "balanced": r.balanced, "error": "",
                 })
-            except Exception as exc:
+            except ValueError as exc:
                 grid_rows.append({
                     "caliper": caliper, "ratio": ratio, "replace": replace,
                     "ps_model": psm, "outcome": tname, "att": np.nan,

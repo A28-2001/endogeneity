@@ -112,7 +112,7 @@ def fig_coverage(summary: pd.DataFrame) -> Path:
             ha="right", va="center")
 
     # Labels inside long bars, outside short ones. Placing every label outside
-    # puts the 0.912 values straight through the 0.95 reference line, which is
+    # puts the values near 0.9 straight through the 0.95 reference line, which is
     # the one piece of furniture the reader is meant to compare against.
     for yi, c in zip(y, cov):
         if c > 0.4:
@@ -183,6 +183,7 @@ def fig_zero_effect(replicates: pd.DataFrame) -> Path:
     z = replicates[replicates.condition == "zero_true_effect"]
     nv = z[z.method == "naive"]["estimate"].to_numpy()
     mt = z[z.method == "matched"]["estimate"].to_numpy()
+    announces = ((z.ci_low > 0) | (z.ci_high < 0)).groupby(z.method).mean()
 
     fig, ax = plt.subplots(figsize=(9.5, 5.0))
     bins = np.linspace(-0.25, 1.55, 70)
@@ -212,8 +213,8 @@ def fig_zero_effect(replicates: pd.DataFrame) -> Path:
     ax.legend(frameon=False, loc="upper right", fontsize=10)
     tidy(ax, "estimated effect  (the true effect is exactly zero)",
          "With no effect to find, the naive estimator finds one every time",
-         "500 replicates. Naive announces a non-zero effect in 100% of them; "
-         "matched in 8.8%.")
+         f"{len(mt)} replicates. Naive announces a non-zero effect in "
+         f"{announces['naive']:.0%} of them; matched in {announces['matched']:.1%}.")
     fig.tight_layout()
     out = FIG_DIR / "zero_effect_distribution.png"
     fig.savefig(out, dpi=160)

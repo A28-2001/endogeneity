@@ -48,8 +48,9 @@ def love_plot(rows: list[dict], path: Path, title: str = "Covariate balance") ->
         ax.plot([b, a], [yi, yi], color="#bbbbbb", lw=1, zorder=0)
 
     ax.axvline(BALANCE_THRESHOLD, color="#444444", ls="--", lw=1)
-    ax.text(BALANCE_THRESHOLD, len(names) - 0.4, "  0.1 threshold",
-            fontsize=9, color="#444444", va="top")
+    ax.text(BALANCE_THRESHOLD, len(names) - 0.5, "  0.1 limit", fontsize=9,
+            color="#444444", va="top")
+    ax.set_ylim(-0.6, len(names) - 0.4)
     ax.set_yticks(y, names, fontsize=9)
     ax.set_xlabel("absolute standardised mean difference")
     ax.set_title(title)

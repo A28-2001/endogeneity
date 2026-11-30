@@ -1,15 +1,15 @@
 covariate,stage,abs_smd,balance_threshold
 Ratings in prior 30 days,1. Before matching,0.6338,0.1
-Ratings in prior 30 days,2. After matching,0.0159,0.1
+Ratings in prior 30 days,2. After matching,0.032,0.1
 Mean session length (min),1. Before matching,0.4321,0.1
-Mean session length (min),2. After matching,0.0098,0.1
+Mean session length (min),2. After matching,0.0021,0.1
 Distinct genres rated,1. Before matching,0.4031,0.1
-Distinct genres rated,2. After matching,0.0352,0.1
+Distinct genres rated,2. After matching,0.0198,0.1
 Active days,1. Before matching,0.2891,0.1
-Active days,2. After matching,0.01,0.1
+Active days,2. After matching,0.0489,0.1
 Sessions,1. Before matching,0.2844,0.1
-Sessions,2. After matching,0.0127,0.1
+Sessions,2. After matching,0.0278,0.1
 Tenure at index (days),1. Before matching,0.1643,0.1
-Tenure at index (days),2. After matching,0.0818,0.1
+Tenure at index (days),2. After matching,0.1124,0.1
 Calendar year of index,1. Before matching,0.0219,0.1
-Calendar year of index,2. After matching,0.0151,0.1
+Calendar year of index,2. After matching,0.0159,0.1

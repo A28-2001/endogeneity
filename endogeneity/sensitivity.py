@@ -1,10 +1,10 @@
 """E-values for unobserved confounding, and the specification grid. Spec 8.4, 6.
 
 Matching cannot remove confounding from a variable that was never observed. That
-is the permanent limitation of the whole design, and the simulation quantifies it
-exactly: with a confounder hidden from the matcher at moderate strength, the
-matched estimate still carried 0.281 of bias and its intervals covered the truth
-7.2% of the time.
+is the permanent limitation of the whole design, and the simulation quantifies it:
+with a confounder hidden from the matcher, the matched estimate keeps most of a
+bias its intervals almost never cover (hidden_confounding_moderate in
+results/simulation_summary.csv).
 
 The E-value converts that worry into a number an ordinary reader can weigh: how
 strongly would an unmeasured confounder need to be associated with BOTH the

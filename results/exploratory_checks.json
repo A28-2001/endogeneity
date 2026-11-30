@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-11-27T03:21:47.922858+00:00",
+  "generated_at": "2026-11-30T21:53:59.617728+00:00",
   "status": "exploratory, added 2026-11-26; not pre-registered (see PREREGISTRATION s14)",
   "replicates": 300,
   "n_per_replicate": 2000,
   "true_effect": 0.3,
   "noisy_proxy_signature": {
     "observed_confounding_only": {
-      "share_proxies_balanced": 0.95,
-      "mean_max_abs_smd_proxies": 0.04373844320979126,
-      "mean_smd_true_confounder": 0.029863649713390335,
+      "share_proxies_balanced": 0.94,
+      "mean_max_abs_smd_proxies": 0.04456090228238931,
+      "mean_smd_true_confounder": 0.029768365210882154,
       "share_true_confounder_above_0_1": 0.0,
-      "bias": 0.0475972148155942,
-      "coverage": 0.8966666666666666
+      "bias": 0.046798054059528915,
+      "coverage": 0.9
     },
     "noisy_confounder_proxies": {
-      "share_proxies_balanced": 0.94,
-      "mean_max_abs_smd_proxies": 0.048374243523476926,
-      "mean_smd_true_confounder": 0.17706016936589147,
+      "share_proxies_balanced": 0.95,
+      "mean_max_abs_smd_proxies": 0.047747457563859556,
+      "mean_smd_true_confounder": 0.17675973114036614,
       "share_true_confounder_above_0_1": 0.9933333333333333,
-      "bias": 0.2434978220235074,
-      "coverage": 0.15666666666666668
+      "bias": 0.24309385659928123,
+      "coverage": 0.16333333333333333
     }
   },
   "interaction_selection": {
@@ -29,11 +29,11 @@
       "coverage": 0.0
     },
     "logistic": {
-      "mean_estimate": 1.080712607935238,
-      "bias": 0.780712607935238,
+      "mean_estimate": 1.0821832974320058,
+      "bias": 0.7821832974320058,
       "coverage": 0.0,
-      "share_balance_table_passes": 0.9666666666666667,
-      "mean_smd_interaction_after": 0.8605367961729762
+      "share_balance_table_passes": 0.9466666666666667,
+      "mean_smd_interaction_after": 0.8624237420856389
     },
     "gbm": {
       "mean_estimate": 0.2653618365242077,

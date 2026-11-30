@@ -1,6 +1,6 @@
 sort_order,diagnostic,what_it_checks,result,threshold,verdict
-1,Covariate balance,Did matching equalise the covariates it was given?,max |SMD| 0.0818,< 0.10,PASS
+1,Covariate balance,Did matching equalise the covariates it was given?,"6 of 7 covariates pass, max |SMD| 0.1124",< 0.10 for every covariate,FAIL
 2,Common support,Does every treated unit have a comparable control?,0.18% of treated trimmed,< 15% (pre-registered),PASS
-3,Negative control,A pre-treatment variable NOT matched on: is it balanced too?,"SMD 0.248 (23.6 vs 7.6, 3.12x)",< 0.10,FAIL
-4,Placebo test,Fake index date before adoption: effect should be zero,"11.32 [7.35, 15.28]","< 15% of the real estimate, interval includes 0, balanced (the 15% bar is not pre-registered)",WARN
+3,Negative control,A pre-treatment variable NOT matched on: is it balanced too?,"SMD 0.237 (23.6 vs 8.3, 2.85x)",< 0.10,FAIL
+4,Placebo test,Fake index date before adoption: effect should be zero,"12.91 [9.36, 16.46]","< 15% of the real estimate, interval includes 0, balanced (the 15% bar is not pre-registered)",WARN
 5,Parallel trends,Do the arms move together before treatment?,"chi2(3) = 760.37, p < 0.00001",p > 0.05 (pre-registered),FAIL

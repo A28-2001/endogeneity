@@ -72,6 +72,21 @@ def median_difference(y: np.ndarray, t: np.ndarray) -> float:
     return float(np.median(y[t == 1]) - np.median(y[t == 0]))
 
 
+def matched_sample(y: np.ndarray, t: np.ndarray,
+                   weights: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Outcomes and arms of a 1:1 matched sample, from match_att's weights.
+
+    Each matched treated unit appears once and each control once per use, so the
+    estimand functions above can be applied to it unchanged. Only whole-number
+    weights have that meaning, so anything else (1:3 matching) is refused.
+    """
+    uses = np.rint(weights).astype(int)
+    if not np.allclose(weights, uses, atol=1e-9, rtol=0):
+        raise ValueError("matched_sample needs 1:1 matches (whole-number weights)")
+    rows = np.repeat(np.arange(y.size), uses)
+    return y[rows], t[rows]
+
+
 def bootstrap_ci(
     y: np.ndarray,
     t: np.ndarray,

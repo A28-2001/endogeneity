@@ -67,7 +67,7 @@ def run_replicate(condition, n: int, seed: int, noise_sd: float) -> list[dict]:
             "max_abs_smd_after": m.max_abs_smd_after,
             "balanced": m.balanced, "error": "",
         })
-    except Exception as exc:  # a condition can legitimately defeat matching
+    except ValueError as exc:  # a condition can legitimately defeat matching
         rows.append({
             "condition": condition.name, "method": "matched", "replicate": seed,
             "true_effect": condition.true_effect, "estimate": np.nan, "se": np.nan,
@@ -134,6 +134,12 @@ def main() -> int:
                     np.nanmean(sub["pct_treated_trimmed"].to_numpy()))
                 s["share_balanced"] = float(
                     np.nanmean(sub["balanced"].to_numpy().astype(float)))
+                # Is the interval honestly sized? The spread of the estimates over
+                # the mean standard error each kind of SE reports; 1 is calibrated.
+                spread = float(np.nanstd(sub["estimate"].to_numpy(), ddof=1))
+                s["spread_over_se"] = spread / float(np.nanmean(sub["se"].to_numpy()))
+                s["spread_over_naive_pair_se"] = spread / float(
+                    np.nanmean(sub["se_naive_pair"].to_numpy()))
             summary_rows.append(s)
 
     summary = pd.DataFrame(summary_rows)

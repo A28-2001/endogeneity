@@ -11,7 +11,8 @@ Check 1: the noisy-proxy SIGNATURE
     coincidence. The comparison that IS like for like: after matching on noisy
     proxies, do the proxies pass balance while the true confounder (which the
     simulation knows) stays imbalanced? That is the pattern the real data shows
-    (seven matched covariates pass, an unmatched pre-period variable fails).
+    (six of seven matched covariates pass and one just misses, while an
+    unmatched pre-period variable fails by more).
 
 Check 2: when a wrong propensity model DOES cost you
     The registered DGP has a single confounder. With one confounder, any score

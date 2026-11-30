@@ -30,6 +30,7 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 
 CALIPER_SD = 0.2
 LOGIT_CLIP = 1e-6
+SOLVED_WITHIN = 1e-9      # how far above its minimum a fitted objective may be
 
 
 def cluster_robust_se(diffs: np.ndarray, cluster_ids: np.ndarray) -> float:
@@ -37,9 +38,10 @@ def cluster_robust_se(diffs: np.ndarray, cluster_ids: np.ndarray) -> float:
 
     Matching with replacement reuses controls, so pairs sharing a control are not
     independent observations. The naive sd(diffs)/sqrt(n) ignores that and is
-    anticonservative -- measured across the simulation conditions, the true
-    spread of estimates was 1.16x to 3.07x the reported SE, worst under poor
-    overlap where a handful of controls get reused the most.
+    anticonservative: in every simulation condition the true spread of estimates
+    is well above the SE it reports, worst under poor overlap where a handful of
+    controls get reused the most (spread_over_naive_pair_se in
+    results/simulation_summary.csv, beside spread_over_se for this one).
 
     That matters more than it might seem. Coverage is the headline metric of this
     study, and with the naive SE a coverage failure could not be attributed: it
@@ -88,6 +90,9 @@ class MatchResult:
     # Diagnostics read the matches from here instead of re-deriving them, so a
     # negative control is checked on exactly the pairs the estimate came from.
     weights: np.ndarray | None = field(default=None, repr=False, compare=False)
+    # One row per matched treated unit: its row in the input and the row of its
+    # nearest control.
+    pairs: np.ndarray | None = field(default=None, repr=False, compare=False)
 
 
 def logit(p: np.ndarray) -> np.ndarray:
@@ -95,24 +100,53 @@ def logit(p: np.ndarray) -> np.ndarray:
     return np.log(p / (1.0 - p))
 
 
+def above_minimum(clf: LogisticRegression, x: np.ndarray, t: np.ndarray) -> float:
+    """How far a fitted logistic regression is above the minimum of its objective.
+
+    Half the squared Newton decrement: the drop one more exact Newton step would
+    give. It does not depend on the units of the columns, so one limit works for
+    a calendar year and for session minutes alike.
+    """
+    a = np.column_stack([np.ones(len(x)), x])
+    w = np.concatenate([clf.intercept_, clf.coef_[0]])
+    p = clf.predict_proba(x)[:, 1]
+    ridge = np.concatenate([[0.0], np.full(x.shape[1], 1.0 / clf.C)])
+    gradient = a.T @ (p - t) + ridge * w
+    hessian = (a * (p * (1.0 - p))[:, None]).T @ a + np.diag(ridge)
+    scale = np.sqrt(np.diag(hessian))
+    step = np.linalg.solve(hessian / np.outer(scale, scale), gradient / scale)
+    return float(0.5 * (gradient / scale) @ step)
+
+
 def fit_propensity(x: np.ndarray, t: np.ndarray, model: str = "logistic") -> np.ndarray:
     """Propensity score. Logistic is the pre-registered primary.
 
     "gbm" is the shallow gradient boosting alternative named in the sensitivity
-    grid. Kept deliberately shallow (depth 3): the spec forbids causal forests and
-    deep methods, and the simulation showed propensity misspecification barely
-    matters anyway (nonlinear assignment: bias 0.016, coverage 0.944), so a more
-    flexible model is not where the risk lives.
+    grid, kept deliberately shallow (depth 3): the spec forbids causal forests and
+    deep methods.
+
+    The logistic model is solved by Newton's method and checked. Until 2026-11-30
+    it used lbfgs, which stopped early without a warning: a calendar year that is
+    not centred is nearly a copy of the intercept, and lbfgs makes no progress
+    along that direction. The objective was 0.27 above its minimum. The scores were
+    almost right and the matched estimate was still 99.09 instead of 97.26, because
+    nearest-neighbour matching turns tiny score differences into different
+    neighbours. PREREGISTRATION section 14 has the record and
+    scripts/run_solver_check.py the comparison.
     """
     if model == "logistic":
-        clf = LogisticRegression(max_iter=1000, solver="lbfgs")
+        clf = LogisticRegression(max_iter=1000, solver="newton-cholesky", tol=1e-8)
+        clf.fit(x, t)
+        gap = above_minimum(clf, x, t)
+        if not gap < SOLVED_WITHIN:
+            raise RuntimeError(f"propensity model not solved: objective {gap:.3g} above its minimum")
     elif model == "gbm":
         from sklearn.ensemble import HistGradientBoostingClassifier
         clf = HistGradientBoostingClassifier(max_depth=3, max_iter=150,
                                              learning_rate=0.1, random_state=20260731)
+        clf.fit(x, t)
     else:
         raise ValueError(f"unknown propensity model {model!r}")
-    clf.fit(x, t)
     return clf.predict_proba(x)[:, 1]
 
 
@@ -172,8 +206,12 @@ def match_att(
     balance_threshold: float = 0.1,
     ci_level: float = 0.95,
     ps_model: str = "logistic",
+    ps: np.ndarray | None = None,
 ) -> MatchResult:
     """Estimate the ATT by propensity matching. Returns the estimate and diagnostics.
+
+    `ps` is for checking the match on scores fitted elsewhere; left out, the scores
+    come from fit_propensity.
 
     The interval uses a CLUSTER-ROBUST SE, clustering on the matched control unit,
     because matching with replacement reuses controls and pairs sharing a control
@@ -185,7 +223,8 @@ def match_att(
     n_treated_total = int((t == 1).sum())
     smd_before = standardised_mean_differences(x, t, covariate_names)
 
-    ps = fit_propensity(x, t, model=ps_model)
+    if ps is None:
+        ps = fit_propensity(x, t, model=ps_model)
 
     if trim_to_common_support:
         keep = common_support_mask(ps, t)
@@ -205,7 +244,7 @@ def match_att(
     treated_idx = np.flatnonzero(tk == 1)
     control_idx = np.flatnonzero(tk == 0)
     control_scores = lps[control_idx]
-    # kind="stable": about 0.8% of control scores are exact ties (identical
+    # kind="stable": about 1.2% of control scores are exact ties (identical
     # covariate rows), and numpy's default sort leaves the order of ties
     # unspecified, so which tied control gets matched could change with the
     # numpy build or CPU. A stable sort orders ties by row position, always.
@@ -235,7 +274,7 @@ def match_att(
     # true minimum, max discrepancy 0.0. 7.9x faster than the loop it replaced.
     #
     # TIE-BREAKING. Swapping the loop for this changed the ATT by 0.047 on 116
-    # (0.04%), and the cause is worth stating rather than hiding: about 0.8% of
+    # (0.04%), and the cause is worth stating rather than hiding: about 1.2% of
     # control propensity scores are exact ties, so ~0.2% of treated units have
     # several EQUALLY NEAREST controls with different outcomes. Nearest-neighbour
     # matching is genuinely not unique under ties -- both implementations return
@@ -354,6 +393,7 @@ def match_att(
         max_abs_smd_after=float(max_abs),
         balanced=bool(max_abs < balance_threshold),
         weights=weights,
+        pairs=np.column_stack((kept_rows[mt], kept_rows[np.asarray(clusters, dtype=int)])),
     )
 
 
