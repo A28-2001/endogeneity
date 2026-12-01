@@ -39,6 +39,10 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from scipy import stats  # noqa: E402
 
+from endogeneity.figstyle import (  # noqa: E402
+    GRID, INK, INK_2, PATCH, RC, SURFACE, VIOLET, tidy,
+)
+
 REFERENCE_PERIOD = -1
 PRE_PERIODS = (-4, -3, -2)          # tested for a pre-trend; -1 is the reference
 POST_PERIODS = (0, 1, 2)
@@ -144,30 +148,43 @@ def event_study(panel: pd.DataFrame, n_boot: int = 500, seed: int = 20260731,
     )
 
 
-def event_study_plot(es: EventStudy, path: Path, title: str = "") -> Path:
+@plt.rc_context(RC)
+def event_study_plot(es: EventStudy, path: Path, sample: str = "") -> Path:
     ks = sorted(es.betas)
-    b = [es.betas[k] for k in ks]
-    lo = [es.ci_low[k] for k in ks]
-    hi = [es.ci_high[k] for k in ks]
+    b, lo, hi = (np.array([d[k] for k in ks]) for d in (es.betas, es.ci_low, es.ci_high))
+    ref = np.array(ks) == REFERENCE_PERIOD
+    minus = lambda k: str(k).replace("-", "\u2212")      # the sign the axis itself uses
 
-    fig, ax = plt.subplots(figsize=(9, 5))
-    ax.axhline(0, color="#444444", lw=1)
-    ax.axvline(-0.5, color="#c0392b", ls="--", lw=1.2)
-    ax.text(-0.45, max(hi) * 0.95, " treatment", color="#c0392b", fontsize=9)
-    ax.errorbar(ks, b, yerr=[np.array(b) - np.array(lo), np.array(hi) - np.array(b)],
-                fmt="o", capsize=4, color="#2c7fb8", lw=1.5, markersize=7)
-    ax.axvspan(min(ks) - 0.4, -0.6, color="#eeeeee", zorder=0)
+    fig, ax = plt.subplots(figsize=(9.5, 5.4))
+    ax.axhline(0, color=INK_2, lw=1, zorder=1)
+    ax.axvline(-0.5, color=INK, lw=1.4, ls="--", zorder=1)
+    ax.errorbar(np.array(ks)[~ref], b[~ref], yerr=[(b - lo)[~ref], (hi - b)[~ref]], fmt="o",
+                capsize=4, color=VIOLET, lw=2, markersize=8, zorder=3)
+    ax.plot(REFERENCE_PERIOD, 0, "o", markersize=8, markerfacecolor=SURFACE,
+            markeredgecolor=VIOLET, markeredgewidth=2, zorder=3)
+    ax.annotate("reference", (REFERENCE_PERIOD, 0), xytext=(0, 10), textcoords="offset points",
+                ha="center", fontsize=9.5, color=INK_2)
+    # Left of the line: to the right of it the label lands on the period 0 interval.
+    ax.text(-0.56, hi.max(), "index date", ha="right", va="top", fontsize=9.5, bbox=PATCH)
+    if es.parallel_trends_violated:
+        ax.text(np.mean(PRE_PERIODS), hi[np.isin(ks, PRE_PERIODS)].max() + 6,
+                "had the arms moved together before\nthe index date, these would sit near 0",
+                ha="center", va="bottom", fontsize=9.5, color=INK_2, bbox=PATCH)
+
     ax.set_xticks(ks)
-    ax.set_xlabel("30-day period relative to index date  (-1 = reference)")
-    ax.set_ylabel("difference-in-differences in ratings")
-    verdict = ("PARALLEL TRENDS VIOLATED" if es.parallel_trends_violated
-               else "pre-trend test not rejected")
-    ax.set_title(f"{title}\npre-trend joint test: chi2({es.pretrend_df}) = "
-                 f"{es.pretrend_stat:.1f}, p = {es.pretrend_p:.4f}  -- {verdict}",
-                 fontsize=10)
-    ax.spines[["top", "right"]].set_visible(False)
+    ax.yaxis.grid(True, color=GRID, lw=0.8, zorder=0)
+    ax.set_axisbelow(True)
+    ax.set_ylabel(f"gap in ratings, against period {minus(REFERENCE_PERIOD)}", fontsize=10)
+    p = "p < 0.00001" if es.pretrend_p < 1e-5 else f"p = {es.pretrend_p:.4f}"
+    tidy(ax, "30-day period, counted from the index date  (period 0 contains it)",
+         "Parallel trends fails, so no difference-in-differences estimate"
+         if es.parallel_trends_violated else "The test does not reject parallel trends",
+         f"{sample}. Treated minus control, average ratings per user.\n"
+         "Arms not matched, 95% intervals. Registered test on periods "
+         f"{minus(min(PRE_PERIODS))} to {minus(max(PRE_PERIODS))}: "
+         f"chi-squared({es.pretrend_df}) = {es.pretrend_stat:.1f}, {p}.")
     fig.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=150)
+    fig.savefig(path, dpi=160)
     plt.close(fig)
     return path

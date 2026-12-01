@@ -234,7 +234,10 @@ the cheapest correction available to any analyst, and it happens before any caus
 method is involved.
 
 Matching then removes a further **11.1%**. Common support trimmed only
-**0.18%** of treated units.
+**0.18%** of treated units. The two arms share almost all scores, but thinly at the top:
+few controls reach the highest scores, so the same ones are matched several times.
+
+![Propensity scores of treated and control users, mirrored: most scores are shared, few controls score above 0.8](results/figures/propensity_overlap.png)
 
 **One of the seven balance checks fails, narrowly.** The registered limit is an absolute
 SMD below 0.1 for every covariate, and `tenure_at_index_days` ends at **0.1124**:
@@ -246,6 +249,8 @@ and every winsorized specification that does balance gives a smaller estimate, [
 94.78] in the grid and 95.69 and 96.29 among the structural ones. Across the
 72-specification grid, 54 balance; the 18 that miss are the logistic
 ones with replacement, like the primary, at max |SMD| 0.104 to 0.113.
+
+![Balance of the seven covariates before and after matching: six end below the registered limit, tenure just above it](results/figures/love_plot.png)
 
 E-values are **4.96** and **4.60**; for scale, the strongest observed
 covariate's association with adoption converts to about RR 1.78.
@@ -280,6 +285,8 @@ structural rather than a modelling choice: activity is concentrated in the two 3
 periods around the index date (treated users average 99 ratings in the month
 before it and 162 in the month containing it, against under 3 a month
 earlier). There is no stable baseline for the method to work with.
+
+![Event study: the gap between the arms in each 30-day period, against the period before the index date](results/figures/event_study.png)
 
 **Specification robustness.** Across the 24 winsorized specifications the estimate
 spans [90.43, 97.80], a range more than half as wide as the whole correction
@@ -479,7 +486,7 @@ python scripts/verify_idempotency.py --snapshot   # then re-run the pipeline, th
 python scripts/verify_idempotency.py --compare
 ```
 
-**136 tests** (`pytest`) and 22 dbt tests. Every seed fixed, all time handling in
+**137 tests** (`pytest`) and 22 dbt tests. Every seed fixed, all time handling in
 UTC; re-running reproduces all 26 tracked artefacts.
 
 ---
@@ -579,7 +586,7 @@ endogeneity/           simulate · propensity · balance · sensitivity · did �
 dbt_project/           13 models, 22 tests
 dagster_defs/          assets, checks, schedule, failure alerting
 scripts/               one entry point per phase
-tests/                 136 tests
+tests/                 137 tests
 results/               every estimate, every replicate, figures
 ```
 

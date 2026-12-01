@@ -14,6 +14,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
+from endogeneity.figstyle import (  # noqa: E402
+    AQUA, BLUE, GRID, INK, INK_2, ORANGE, PATCH, RC, SURFACE, VIOLET, tidy,
+)
+
 BALANCE_THRESHOLD = 0.1
 
 
@@ -33,65 +37,85 @@ def balance_table(smd_before: dict, smd_after: dict) -> list[dict]:
     return sorted(rows, key=lambda r: -r["abs_smd_before"])
 
 
-def love_plot(rows: list[dict], path: Path, title: str = "Covariate balance") -> Path:
-    """Before/after absolute SMD per covariate, with the 0.1 threshold marked."""
-    names = [r["covariate"] for r in rows][::-1]
-    before = [r["abs_smd_before"] for r in rows][::-1]
-    after = [r["abs_smd_after"] for r in rows][::-1]
-    y = np.arange(len(names))
+@plt.rc_context(RC)
+def love_plot(rows: list[dict], path: Path) -> Path:
+    """Before/after absolute SMD per covariate, with the registered limit marked."""
+    rows = rows[::-1]
+    y = np.arange(len(rows))
+    before = [r["abs_smd_before"] for r in rows]
+    after = [r["abs_smd_after"] for r in rows]
 
-    fig, ax = plt.subplots(figsize=(8, 0.5 * len(names) + 2))
-    ax.scatter(before, y, s=70, label="before matching",
-               facecolors="none", edgecolors="#c0392b", linewidths=1.8)
-    ax.scatter(after, y, s=70, label="after matching", color="#2c7fb8")
-    for yi, b, a in zip(y, before, after):
-        ax.plot([b, a], [yi, yi], color="#bbbbbb", lw=1, zorder=0)
+    fig, ax = plt.subplots(figsize=(9.5, 0.5 * len(rows) + 1.9))
+    ax.hlines(y, after, before, color=GRID, lw=2, zorder=2)
+    ax.scatter(before, y, s=70, label="before matching", facecolors=SURFACE,
+               edgecolors=ORANGE, linewidths=2, zorder=3, clip_on=False)
+    ax.scatter(after, y, s=70, label="after matching", color=BLUE, zorder=4, clip_on=False)
+    for yi, r in zip(y, rows):
+        if not r["balanced_after"]:
+            ax.annotate(f"{r['abs_smd_after']:.3f}", (r["abs_smd_after"], yi), xytext=(0, 9),
+                        textcoords="offset points", ha="left", fontsize=9.5, zorder=5)
 
-    ax.axvline(BALANCE_THRESHOLD, color="#444444", ls="--", lw=1)
-    ax.text(BALANCE_THRESHOLD, len(names) - 0.5, "  0.1 limit", fontsize=9,
-            color="#444444", va="top")
-    ax.set_ylim(-0.6, len(names) - 0.4)
-    ax.set_yticks(y, names, fontsize=9)
-    ax.set_xlabel("absolute standardised mean difference")
-    ax.set_title(title)
-    ax.legend(loc="lower right", fontsize=9)
+    ax.axvline(BALANCE_THRESHOLD, color=INK, lw=1.4, ls="--", zorder=1)
+    ax.text(BALANCE_THRESHOLD, len(rows) - 0.45, f"  registered limit {BALANCE_THRESHOLD}",
+            fontsize=9, va="center")
+    ax.set_ylim(-0.6, len(rows) - 0.1)
+    ax.set_yticks(y, [r["covariate"] for r in rows])
     ax.set_xlim(left=0)
-    ax.spines[["top", "right"]].set_visible(False)
+    ax.xaxis.grid(True, color=GRID, lw=0.8, zorder=0)
+    ax.set_axisbelow(True)
+    ax.legend(frameon=False, loc="lower right")
+    tidy(ax, "absolute standardised mean difference  (0 = same average)",
+         f"{sum(r['balanced_after'] for r in rows)} of {len(rows)} covariates balance after matching",
+         "Treated users against all controls (before) and against their matched controls (after).")
     fig.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=150)
+    fig.savefig(path, dpi=160)
     plt.close(fig)
     return path
 
 
+@plt.rc_context(RC)
 def propensity_overlap_plot(ps: np.ndarray, t: np.ndarray, path: Path,
-                            lo: float | None = None, hi: float | None = None) -> Path:
-    """Propensity distributions for both arms on the same axes. Spec 8.2.
+                            lo: float, hi: float, thin_above: float = 0.8) -> Path:
+    """Propensity distributions of the two arms, mirrored about one axis. Spec 8.2.
 
     The region of common support is where the two overlap. Units outside it have
     no comparable counterpart, so an estimate that includes them is extrapolating
-    rather than matching.
+    rather than matching. Inside it the arms can still be very unequal, which is
+    what the counts above `thin_above` are for.
     """
-    fig, ax = plt.subplots(figsize=(8, 4.5))
-    bins = np.linspace(0, 1, 60)
-    ax.hist(ps[t == 0], bins=bins, alpha=0.6, label="control", color="#7fb3d5",
-            density=True)
-    ax.hist(ps[t == 1], bins=bins, alpha=0.6, label="treated", color="#e59866",
-            density=True)
-    if lo is not None and hi is not None:
-        ax.axvspan(0, lo, color="#cccccc", alpha=0.45, zorder=0)
-        ax.axvspan(hi, 1, color="#cccccc", alpha=0.45, zorder=0)
-        ax.axvline(lo, color="#444444", lw=1, ls="--")
-        ax.axvline(hi, color="#444444", lw=1, ls="--")
-        ax.text(0.5 * lo, ax.get_ylim()[1] * 0.9, "trimmed", ha="center",
-                fontsize=9, color="#444444")
-    ax.set_xlabel("propensity score")
-    ax.set_ylabel("density")
-    ax.set_title("Propensity score overlap and common support")
-    ax.legend()
-    ax.spines[["top", "right"]].set_visible(False)
+    arms = {1: ("treated", VIOLET), 0: ("control", AQUA)}
+    bins = np.linspace(0, 1, 51)
+    fig, ax = plt.subplots(figsize=(9.5, 5.2))
+    for arm, (_, colour) in arms.items():
+        share = 100 * np.histogram(ps[t == arm], bins=bins)[0] / (t == arm).sum()
+        ax.bar(bins[:-1], share if arm else -share, width=np.diff(bins) * 0.92, align="edge",
+               color=colour, zorder=3)
+    ax.axhline(0, color=INK, lw=1, zorder=4)
+    ax.set_xlim(0, 1)
+
+    edge = max(abs(v) for v in ax.get_ylim())
+    ax.set_ylim(-edge, edge)
+    ticks = [v for v in ax.get_yticks() if abs(v) <= edge]
+    ax.set_yticks(ticks, [f"{abs(v):.0f}%" for v in ticks])
+    ax.set_ylabel("share of the arm", fontsize=10)
+    for arm, (name, _) in arms.items():
+        n, above = int((t == arm).sum()), int(((t == arm) & (ps > thin_above)).sum())
+        side = 1 if arm else -1
+        ax.text(0.02, side * edge * 0.9, f"{name} users\n{n:,}", fontweight="bold", va="center")
+        ax.text(0.995, side * edge * 0.3, f"{above:,} {name} users\nscore above {thin_above}",
+                ha="right", va="center", color=INK_2, fontsize=9.5, bbox=PATCH)
+    ax.axvline(thin_above, color=INK_2, lw=1, ls=":", zorder=2)
+
+    out = {arm: int(((t == arm) & ((ps < lo) | (ps > hi))).sum()) for arm in arms}
+    tidy(ax, "propensity score: modelled chance of being treated, given the covariates",
+         "Nearly all scores are shared, but few controls score high",
+         f"Scores shared by both arms: {lo:.3f} to {hi:.4f}. Outside that range and dropped: "
+         f"{out[1]} treated and {out[0]} controls.")
+    ax.yaxis.grid(True, color=GRID, lw=0.8, zorder=0)
+    ax.set_axisbelow(True)
     fig.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=150)
+    fig.savefig(path, dpi=160)
     plt.close(fig)
     return path

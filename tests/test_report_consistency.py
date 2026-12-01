@@ -193,6 +193,13 @@ def test_no_em_dashes_in_published_prose():
         assert "—" not in (REPO_ROOT / name).read_text(), name
 
 
+def test_every_figure_is_shown_in_the_readme():
+    """Until 2026-12-01 the three real-data figures were drawn and never shown."""
+    shown = re.findall(r"!\[[^\]]+\]\((results/figures/[^)]+)\)", README.read_text())
+    drawn = [str(p.relative_to(REPO_ROOT)) for p in (REPO_ROOT / "results" / "figures").glob("*.png")]
+    assert sorted(shown) == sorted(drawn)
+
+
 def test_simulation_size_deviation_is_recorded_and_current():
     """Registered at 5,000 users per replicate, run at 2,000, unlogged until 2026-11-30."""
     both = pd.read_csv(REPO_ROOT / "results" / "simulation_registered_size.csv").set_index(

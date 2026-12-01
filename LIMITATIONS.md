@@ -174,11 +174,13 @@ The pre-registration anticipated heavy trimming from the positivity problem. Onl
 
 This is recorded as a limitation rather than a success because it is *surprising*,
 and surprising diagnostics deserve suspicion. The estimated scores of the two arms
-overlap well, so almost every treated unit finds a control with a similar score
-inside the caliper. But §1 shows those matches are not as comparable as the scores
-suggest. **A trimming rate this low may mean the propensity model is not capturing
-the dimension along which the arms actually differ**, rather than that the arms
-genuinely overlap.
+overlap, so almost every treated unit finds a control with a similar score
+inside the caliper. At the top of the range the overlap is thin: few controls score that
+high, and the same ones are matched several times
+([chart](results/figures/propensity_overlap.png)). And §1 shows those matches are not as
+comparable as the scores suggest. **A trimming rate this low may mean the propensity model
+is not capturing the dimension along which the arms actually differ**, rather than that the
+arms genuinely overlap.
 
 ## 9. The estimand is a choice, and the primary sits high in its range
 

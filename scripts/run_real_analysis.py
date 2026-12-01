@@ -172,9 +172,7 @@ def main() -> int:
         print("    *** IMBALANCED. The covariate set has missed part of the "
               "confounding; the balance table above certifies only what it was given. ***")
 
-    love_plot(rows, FIG_DIR / "love_plot.png",
-              f"Covariate balance -- {cfg['design']['genre']}, "
-              f"{cfg['design']['post_days']}d outcome")
+    love_plot(rows, FIG_DIR / "love_plot.png")
 
     # ------------------------------------------------------ bootstrap interval
     # estimate from the primary match just timed, not a constant that goes stale

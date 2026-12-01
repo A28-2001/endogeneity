@@ -101,7 +101,7 @@ def main() -> int:
           f"chi2({es.pretrend_df}) = {es.pretrend_stat:.2f}, p = {es.pretrend_p:.5f}")
 
     event_study_plot(es, FIG_DIR / "event_study.png",
-                     f"Event study -- {cfg['design']['genre']}, {year} adoption cohort")
+                     f"{cfg['design']['genre']}, {year} adoption cohort")
 
     if es.parallel_trends_violated:
         print("    VERDICT: VIOLATED")
