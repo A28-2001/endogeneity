@@ -3,6 +3,10 @@
 **How much of a product metric survives when you correct for who selected into
 it, and can you tell when the correction has failed?**
 
+**The short version is a 32-second film with a test you can try:
+[mehtaakash.com/endogeneity](https://mehtaakash.com/endogeneity/).** It is built from this
+study's results.
+
 ---
 
 ## The question
